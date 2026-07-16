@@ -162,7 +162,16 @@ secops-ai/
 
 ## API reference (served by `serve.ps1`)
 
-`/api/health` · `/api/services` · `/api/vulnerabilities` (scored) · `/api/findings` ·
-`/api/controls` · `/api/images` · `/api/heatmap?source=vulns|findings` · `/api/anomalies` ·
-`/api/protection-audit` · `/api/mcp/servers` · `/api/mcp/summary` · `/api/mcp/audit` ·
+`/api/health` ·
+ `/api/services` · 
+ `/api/vulnerabilities` (scored) ·
+  `/api/findings` ·
+`/api/controls` ·
+ `/api/images` ·
+  `/api/heatmap?source=vulns|findings` ·
+   `/api/anomalies` ·
+`/api/protection-audit` ·
+ `/api/mcp/servers` ·
+  `/api/mcp/summary` ·
+   `/api/mcp/audit` ·
 `/api/mcp/alerts`
