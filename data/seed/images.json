@@ -1,0 +1,28 @@
+[
+  {
+    "name": "payment-service", "repository": "123456789012.dkr.ecr.us-east-1.amazonaws.com/payment-service", "tag": "2.9.1",
+    "environment": "production", "last_updated": "2026-07-02", "vulnerability_count": 1, "classification": "managed", "service_id": "payment-service"
+  },
+  {
+    "name": "compliance-service", "repository": "123456789012.dkr.ecr.us-east-1.amazonaws.com/compliance-service", "tag": "1.4.0",
+    "environment": "production", "last_updated": "2026-06-30", "vulnerability_count": 1, "classification": "managed", "service_id": "compliance-service"
+  },
+  {
+    "name": "kyc-service", "repository": "123456789012.dkr.ecr.us-east-1.amazonaws.com/kyc-service", "tag": "0.8.2",
+    "environment": "production", "last_updated": "2026-07-03", "vulnerability_count": 1, "classification": "managed", "service_id": "kyc-service"
+  },
+  {
+    "name": "reporting-service", "repository": "123456789012.dkr.ecr.us-east-1.amazonaws.com/reporting-service", "tag": "3.1.0",
+    "environment": "production", "last_updated": "2026-06-15", "vulnerability_count": 1, "classification": "managed", "service_id": "reporting-service"
+  },
+  {
+    "name": "base-builder", "repository": "docker.io/library/base-builder", "tag": "5.6.0",
+    "environment": "production", "last_updated": "2026-03-01", "vulnerability_count": 1, "classification": "third-party", "service_id": "auth-service",
+    "source_registry": "docker.io", "update_frequency": "irregular", "alternative_managed": "123456789012.dkr.ecr.us-east-1.amazonaws.com/base-builder"
+  },
+  {
+    "name": "runc", "repository": "public.ecr.aws/eks/runc", "tag": "1.1.7",
+    "environment": "production", "last_updated": "2026-02-10", "vulnerability_count": 1, "classification": "third-party", "service_id": "wallet-service",
+    "source_registry": "public.ecr.aws", "update_frequency": "on EKS AMI release", "alternative_managed": "n/a (managed by EKS)"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  { "server": "github",  "purpose": "Codebase analysis, service discovery, config review", "permissions": ["read"], "policy": "read-only" },
+  { "server": "datadog", "purpose": "Vulnerability data, metrics, logs, security signals", "permissions": ["read"], "policy": "read-only" },
+  { "server": "clickup", "purpose": "Ticket creation, project awareness", "permissions": ["read", "write"], "policy": "controlled-write", "write_allowed_operations": ["create_task"] },
+  { "server": "slack",   "purpose": "Notifications, alerts", "permissions": ["write"], "policy": "controlled-write", "write_allowed_operations": ["post_message"] },
+  { "server": "notion",  "purpose": "Documentation access", "permissions": ["read"], "policy": "read-only" }
+]

@@ -1,0 +1,21 @@
+# Never commit secrets or generated audit data
+.env
+*.key
+*.pem
+
+# Generated audit logs (contain operational data)
+logs/mcp-audit/*.jsonl
+logs/mcp-audit/*.log
+
+# Generated reports
+reports/weekly/*.html
+reports/weekly/*.md
+reports/weekly/*.json
+
+# OS / editor noise
+Thumbs.db
+Desktop.ini
+.vscode/
+
+# Local Claude Code session settings
+.claude/settings.local.json

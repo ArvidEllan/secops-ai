@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DD Triage — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>Datadog Triage</h1>
+  <p class="sub">Vulnerability prioritization enriched with org context, attack scenarios, and control effectiveness.</p>
+
+  <div class="filters card">
+    <label class="f">Severity
+      <select id="fSev"><option value="">All</option><option>critical</option><option>high</option><option>medium</option><option>low</option></select></label>
+    <label class="f">EPSS ≥
+      <input type="number" id="fEpss" min="0" max="1" step="0.05" value="0.30" style="width:90px"></label>
+    <label class="f">Fix available
+      <select id="fFix"><option value="">Any</option><option value="true">Yes</option><option value="false">No</option></select></label>
+    <label class="f">In production
+      <select id="fProd"><option value="">Any</option><option value="true">Yes</option></select></label>
+    <label class="f">Exploit
+      <select id="fExp"><option value="">Any</option><option value="true">Available</option></select></label>
+    <label class="f">Registry
+      <select id="fReg"><option value="">Any</option><option>managed</option><option>third-party</option></select></label>
+    <label class="f">Tier
+      <select id="fTier"><option value="">Any</option><option>critical</option><option>high</option><option>medium</option><option>low</option></select></label>
+    <button onclick="render()">Apply</button>
+  </div>
+
+  <div class="flex" style="margin:6px 0 16px">
+    <span class="muted" id="count"></span>
+    <div class="right flex">
+      <button class="ghost" onclick="exportCSV()">Export prioritized list (CSV)</button>
+      <button class="ghost" onclick="makeTickets()">Create ClickUp tickets (top 5)</button>
+      <button class="ghost" onclick="slack()">Send summary to Slack</button>
+    </div>
+  </div>
+
+  <div id="list"></div>
+</main>
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/vuln-triage/');
+let ALL=[], SHOWN=[];
+(async ()=>{ ALL = await SecOps.get('/api/vulnerabilities'); render(); })().catch(e=>SecOps.toast('Load error: '+e.message));
+
+function render(){
+  const sev=fSev.value, epss=parseFloat(fEpss.value||0), fix=fFix.value, prod=fProd.value, exp=fExp.value, reg=fReg.value, tier=fTier.value;
+  SHOWN = ALL.filter(v=>{
+    if(sev && v.severity!==sev) return false;
+    if(!isNaN(epss) && v.epss_score < epss) return false;
+    if(fix && String(v.fix_available)!==fix) return false;
+    if(exp && String(v.exploit_available)!==exp) return false;
+    if(reg && v.registry!==reg) return false;
+    const inProd = v.affected_services.some(a=>a.in_production);
+    if(prod==='true' && !inProd) return false;
+    if(tier && !v.affected_services.some(a=>a.tier===tier)) return false;
+    return true;
+  }).sort((a,b)=>b.risk_score-a.risk_score);
+  count.textContent = `${SHOWN.length} of ${ALL.length} vulnerabilities (sorted by risk score)`;
+  document.getElementById('list').innerHTML = SHOWN.map(card).join('') || '<div class="card muted">No vulnerabilities match the filters.</div>';
+}
+
+function card(v){
+  const svc = v.affected_services.map(a=>`${SecOps.esc(a.service_name)} <span class="muted">(${a.owning_pod}, ${a.tier}${a.in_production?', prod':''})</span>`).join('<br>');
+  const controls = (v.existing_controls||[]).map(c=>`<tr><td>${SecOps.esc(c.control_name)}</td><td class="muted">${SecOps.esc(c.bypass_requirement)}</td><td>${SecOps.badge(c.effectiveness)}</td></tr>`).join('');
+  const recs = (v.recommendations||[]).map(r=>`<li><b>${r.type==='likelihood_reduction'?'↓ Likelihood':'↓ Impact'}</b> — ${SecOps.esc(r.control)} ${SecOps.badge(r.priority)}</li>`).join('');
+  const mitre = (v.mitre||[]).map(m=>`<span class="pill">${SecOps.esc(m)}</span>`).join('');
+  return `<div class="vuln">
+    <div class="head">
+      <div><span class="cve">${v.cve_id}</span> ${SecOps.badge(v.severity)}
+        <span class="pill">${v.type}</span> <span class="pill">${v.registry}</span></div>
+      <div class="flex"><span class="badge ${v.risk_band==='Critical'?'b-critical':v.risk_band==='High'?'b-high':v.risk_band==='Medium'?'b-medium':'b-low'}">Risk ${v.risk_score} · ${v.risk_band}</span></div>
+    </div>
+    <div class="grid cols-2" style="margin-top:10px">
+      <div>
+        <div class="section-title">Basic info</div>
+        <div class="kv"><span class="k">CVSS</span><span>${v.cvss_score}</span>
+          <span class="k">EPSS</span><span>${v.epss_score}</span>
+          <span class="k">Exploit</span><span>${v.exploit_available?'✅ available':'—'}</span>
+          <span class="k">Fix</span><span>${v.fix_available?'✅ available':'—'}</span></div>
+        <div class="section-title">Version</div>
+        <div class="kv"><span class="k">Current</span><span class="mono">${SecOps.esc(v.current_version)}</span>
+          <span class="k">Fixed</span><span class="mono">${SecOps.esc(v.fixed_version)}</span>
+          <span class="k">Path</span><span class="muted">${SecOps.esc(v.upgrade_path||'')}</span></div>
+        <div class="section-title">Context</div>
+        <div>${svc}</div>
+        <div class="mono muted" style="margin-top:6px">${SecOps.esc(v.image||'')}</div>
+      </div>
+      <div>
+        <div class="section-title">Attack scenario</div>
+        <div>${SecOps.esc(v.attack_scenario)}</div>
+        <div style="margin-top:6px">${mitre}</div>
+        <div class="muted" style="margin-top:6px"><b>Prereqs:</b> ${SecOps.esc(v.prerequisites||'')}</div>
+        <div class="section-title">Existing controls (what an attacker must bypass)</div>
+        <table><thead><tr><th>Control</th><th>Bypass</th><th>Effect</th></tr></thead><tbody>${controls||'<tr><td class="muted" colspan=3>None recorded</td></tr>'}</tbody></table>
+        <div class="section-title">Recommendations</div>
+        <ul style="margin:4px 0 0;padding-left:18px">${recs}</ul>
+      </div>
+    </div></div>`;
+}
+
+function exportCSV(){
+  SecOps.downloadCSV('dd-triage-prioritized.csv', SHOWN.map(v=>({
+    cve:v.cve_id, severity:v.severity, cvss:v.cvss_score, epss:v.epss_score,
+    exploit:v.exploit_available, risk_score:v.risk_score, band:v.risk_band,
+    service:v.affected_services.map(a=>a.service_name).join('; '),
+    pod:v.affected_services.map(a=>a.owning_pod).join('; '),
+    registry:v.registry, current:v.current_version, fixed:v.fixed_version
+  })));
+}
+function makeTickets(){
+  const top = SHOWN.slice(0,5).map(v=>v.cve_id).join(', ');
+  SecOps.toast(`ClickUp is <b>controlled-write</b> (create_task only). In production these would be created via <span class="mono">Invoke-GuardedMcpCall clickup create_task</span> — masked &amp; audited — for: ${top}`);
+}
+function slack(){ SecOps.toast('Summary would post via <span class="mono">slack post_message</span> (controlled-write, masked &amp; audited).'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+risk_id,title,category,control_name,control_type,control_status,covers_services,bypass_requirement
+R-001,Container image RCE via vulnerable dependency,application,WAF (AWS WAF managed rules),likelihood_reduction,active,"payment-service,auth-service,compliance-service",Craft payload that evades managed rule set
+R-002,Container image RCE via vulnerable dependency,application,Runtime container security (Falco),impact_reduction,active,"payment-service,ledger-service,wallet-service",Exploit without triggering syscall detections
+R-003,Secrets exposure in code,application,Pre-commit secret scanning (gitleaks),likelihood_reduction,active,all,Commit secret through path not scanned
+R-004,Overly permissive IAM,operational,IAM least-privilege baseline + access analyzer,likelihood_reduction,active,all,Obtain credentials with pre-existing broad scope
+R-005,Lateral movement in cluster,operational,Kubernetes NetworkPolicy (default deny),impact_reduction,active,"payment-service,ledger-service,auth-service,wallet-service",Abuse an allowed egress path
+R-006,Data exfiltration,operational,Egress filtering + VPC endpoints,impact_reduction,partial,"payment-service,ledger-service",Exfil via an approved SaaS egress destination
+R-007,Unauthenticated API access,application,API gateway authN/Z (OAuth2 + mTLS),likelihood_reduction,active,"payment-service,compliance-service,wallet-service",Steal or forge a valid token
+R-008,Serverless function abuse,application,Lambda API/App protection (Datadog ASM),impact_reduction,partial,"kyc-service,notification-service",Abuse function before ASM signature updates
+R-009,Supply-chain: third-party image,application,Image signing + admission control (cosign/kyverno),likelihood_reduction,partial,"blockchain-indexer,reporting-service",Push a signed-but-malicious upstream tag
+R-010,Model poisoning / evasion,internal_platform,Input validation + model monitoring,impact_reduction,partial,ml-fraud-scorer,Craft adversarial input within tolerance band
+R-011,Ransomware / data loss,operational,Encrypted backups + tested restore (RPO<=1h),impact_reduction,active,"ledger-service,payment-service",Compromise backup credentials
+R-012,Phishing -> credential theft,operational,MFA + hardware keys for privileged access,likelihood_reduction,active,all,Bypass MFA via session token theft

@@ -1,0 +1,73 @@
+[
+  {
+    "id": "payment-service", "name": "Payment Service", "description": "Core payment processing and payout orchestration.",
+    "category": "payments", "type": "eks", "tier": "critical", "owning_pod": "payments-pod",
+    "rto_hours": 1, "rpo_hours": 0.25, "dependencies": ["ledger-service", "auth-service"],
+    "affected_by": [], "external_providers": [], "products": ["Treasury Portal", "B2B API"],
+    "repository": "company-x/payment-service", "internet_exposed": true, "last_updated": "2026-07-02T10:00:00Z"
+  },
+  {
+    "id": "ledger-service", "name": "Ledger Service", "description": "Double-entry ledger and settlement records.",
+    "category": "financial", "type": "eks", "tier": "critical", "owning_pod": "payments-pod",
+    "rto_hours": 1, "rpo_hours": 0.25, "dependencies": ["auth-service"],
+    "affected_by": ["payment-service", "reporting-service"], "external_providers": [], "products": ["Treasury Portal", "Admin Dashboard"],
+    "repository": "company-x/ledger-service", "internet_exposed": false, "last_updated": "2026-06-28T10:00:00Z"
+  },
+  {
+    "id": "auth-service", "name": "Auth Service", "description": "OAuth2 / OIDC identity provider and session management.",
+    "category": "onboarding", "type": "eks", "tier": "critical", "owning_pod": "identity-pod",
+    "rto_hours": 1, "rpo_hours": 0.5, "dependencies": [],
+    "affected_by": ["payment-service", "ledger-service", "wallet-service", "compliance-service", "kyc-service", "notification-service"],
+    "external_providers": [], "products": ["Treasury Portal", "B2B API", "Pavian API", "Admin Dashboard"],
+    "repository": "company-x/auth-service", "internet_exposed": true, "last_updated": "2026-07-04T10:00:00Z"
+  },
+  {
+    "id": "wallet-service", "name": "Wallet Service", "description": "Crypto custody orchestration via Fireblocks MPC.",
+    "category": "blockchain", "type": "eks", "tier": "high", "owning_pod": "blockchain-pod",
+    "rto_hours": 4, "rpo_hours": 1, "dependencies": ["auth-service", "blockchain-indexer"],
+    "affected_by": [], "external_providers": ["Fireblocks"], "products": ["Pavian API"],
+    "repository": "company-x/wallet-service", "internet_exposed": true, "last_updated": "2026-07-01T10:00:00Z"
+  },
+  {
+    "id": "blockchain-indexer", "name": "Blockchain Indexer", "description": "Serverless chain indexer feeding the feature store.",
+    "category": "blockchain", "type": "serverless", "tier": "high", "owning_pod": "blockchain-pod",
+    "rto_hours": 6, "rpo_hours": 2, "dependencies": [],
+    "affected_by": ["wallet-service", "ml-fraud-scorer"], "external_providers": [], "products": ["Pavian API"],
+    "repository": "company-x/blockchain-indexer", "internet_exposed": false, "last_updated": "2026-07-05T10:00:00Z"
+  },
+  {
+    "id": "compliance-service", "name": "Compliance Service", "description": "AML/SAR workflows; syncs to Archer GRC.",
+    "category": "compliance", "type": "eks", "tier": "high", "owning_pod": "compliance-pod",
+    "rto_hours": 4, "rpo_hours": 1, "dependencies": ["auth-service"],
+    "affected_by": [], "external_providers": ["Archer"], "products": ["B2B API"],
+    "repository": "company-x/compliance-service", "internet_exposed": false, "last_updated": "2026-06-30T10:00:00Z"
+  },
+  {
+    "id": "kyc-service", "name": "KYC Service", "description": "Identity verification via Sardine.",
+    "category": "compliance", "type": "serverless", "tier": "high", "owning_pod": "compliance-pod",
+    "rto_hours": 4, "rpo_hours": 1, "dependencies": ["auth-service"],
+    "affected_by": [], "external_providers": ["Sardine"], "products": ["Admin Dashboard"],
+    "repository": "company-x/kyc-service", "internet_exposed": true, "last_updated": "2026-07-03T10:00:00Z"
+  },
+  {
+    "id": "notification-service", "name": "Notification Service", "description": "Email/SMS/push fan-out.",
+    "category": "supporting", "type": "serverless", "tier": "medium", "owning_pod": "platform-pod",
+    "rto_hours": 8, "rpo_hours": 4, "dependencies": ["auth-service"],
+    "affected_by": [], "external_providers": [], "products": [],
+    "repository": "company-x/notification-service", "internet_exposed": false, "last_updated": "2026-06-20T10:00:00Z"
+  },
+  {
+    "id": "reporting-service", "name": "Reporting Service", "description": "Batch analytics and exports.",
+    "category": "supporting", "type": "serverless", "tier": "low", "owning_pod": "platform-pod",
+    "rto_hours": 24, "rpo_hours": 24, "dependencies": ["ledger-service"],
+    "affected_by": [], "external_providers": [], "products": ["Admin Dashboard"],
+    "repository": "company-x/reporting-service", "internet_exposed": false, "last_updated": "2026-06-15T10:00:00Z"
+  },
+  {
+    "id": "ml-fraud-scorer", "name": "ML Fraud Scorer", "description": "XGBoost fraud model served via FastAPI.",
+    "category": "internal_platform", "type": "eks", "tier": "high", "owning_pod": "ai-platform-pod",
+    "rto_hours": 4, "rpo_hours": 2, "dependencies": ["blockchain-indexer"],
+    "affected_by": [], "external_providers": [], "products": ["B2B API"],
+    "repository": "company-x/ml-fraud-scorer", "internet_exposed": false, "last_updated": "2026-07-06T10:00:00Z"
+  }
+]

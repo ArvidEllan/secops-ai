@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCP Monitor — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>MCP Audit &amp; Monitoring</h1>
+  <p class="sub">Every MCP tool invocation, masked and policy-checked. Refreshes every 5s.</p>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>Server Activity Overview</h2>
+    <table id="servers"><thead><tr><th>Server</th><th>Policy</th><th>Requests</th><th>Read</th><th>Write</th><th>Blocked</th><th>Last activity</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>Security Alerts</h2>
+    <table id="alerts"><thead><tr><th>Time</th><th>Severity</th><th>Type</th><th>Server</th><th>Tool</th><th>Message</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card">
+    <div class="flex"><h2 style="margin:0">Tool Usage Log</h2>
+      <span class="muted right" id="logcount"></span></div>
+    <table id="log" style="margin-top:12px">
+      <thead><tr><th>Time</th><th>Server</th><th>Tool</th><th>Op</th><th>Status</th><th>Sensitive</th><th>PII</th><th>Masked fields</th><th>Summary</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/mcp-monitor/');
+async function refresh(){
+  try{
+    const [servers, alerts, audit] = await Promise.all([
+      SecOps.get('/api/mcp/summary'), SecOps.get('/api/mcp/alerts'), SecOps.get('/api/mcp/audit')
+    ]);
+    document.querySelector('#servers tbody').innerHTML = servers.map(s=>`<tr>
+      <td><b>${s.server}</b></td>
+      <td>${s.policy==='read-only'?SecOps.badge('read'):'<span class="badge b-write">'+s.policy+'</span>'}</td>
+      <td>${s.request_count||0}</td><td>${s.read_count||0}</td><td>${s.write_count||0}</td>
+      <td>${s.blocked_count? '<span class="badge b-critical">'+s.blocked_count+'</span>':'0'}</td>
+      <td class="mono muted">${SecOps.fmtTime(s.last_activity)}</td></tr>`).join('');
+
+    document.querySelector('#alerts tbody').innerHTML = alerts.length ? alerts.slice().reverse().map(a=>`<tr>
+      <td class="mono">${SecOps.fmtTime(a.timestamp)}</td><td>${SecOps.badge(a.severity)}</td>
+      <td class="mono">${a.type}</td><td>${a.server}</td><td class="mono">${SecOps.esc(a.tool)}</td>
+      <td>${SecOps.esc(a.message)}</td></tr>`).join('')
+      : '<tr><td colspan=6 class="muted">No alerts. Run scripts/Invoke-McpDemo.ps1 to generate activity.</td></tr>';
+
+    document.getElementById('logcount').textContent = audit.length+' records';
+    document.querySelector('#log tbody').innerHTML = audit.length ? audit.slice().reverse().map(r=>`<tr>
+      <td class="mono">${SecOps.fmtTime(r.timestamp)}</td><td>${r.server}</td><td class="mono">${SecOps.esc(r.tool)}</td>
+      <td>${r.operation_type==='write'?SecOps.badge('write'):SecOps.badge('read')}</td>
+      <td>${r.success?SecOps.badge('ok'):'<span class="badge b-critical">blocked</span>'}</td>
+      <td>${r.sensitive_data_detected?'<span class="badge b-high">yes</span>':'—'}</td>
+      <td>${r.pii_detected?'<span class="badge b-medium">yes</span>':'—'}</td>
+      <td class="mono muted">${(r.masked_fields||[]).join(', ')||'—'}</td>
+      <td class="muted">${SecOps.esc(r.request_summary||'')}${r.error_message?'<br><span class="b-critical mono">'+SecOps.esc(r.error_message)+'</span>':''}</td></tr>`).join('')
+      : '<tr><td colspan=9 class="muted">No audit records yet.</td></tr>';
+  }catch(e){ SecOps.toast('Load error: '+e.message); }
+}
+refresh(); setInterval(refresh, 5000);
+</script>
+</body>
+</html>

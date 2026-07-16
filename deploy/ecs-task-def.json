@@ -1,0 +1,34 @@
+{
+  "family": "secops-ai",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": { "operatingSystemFamily": "LINUX", "cpuArchitecture": "X86_64" },
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "secops-ai",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/secops-ai:latest",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8787, "protocol": "tcp" }],
+      "environment": [
+        { "name": "SECOPS_HTTP_PORT", "value": "8787" },
+        { "name": "SECOPS_BIND", "value": "+" },
+        { "name": "SECOPS_SEED_DEMO", "value": "false" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "pwsh -NoProfile -Command \"try { Invoke-WebRequest -UseBasicParsing http://localhost:8787/api/health -TimeoutSec 3 | Out-Null; exit 0 } catch { exit 1 }\""],
+        "interval": 30, "timeout": 5, "retries": 3, "startPeriod": 10
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/secops-ai",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "secops"
+        }
+      }
+    }
+  ]
+}

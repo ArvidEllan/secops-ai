@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Risk Dashboard — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>Risk Dashboard</h1>
+  <p class="sub">Risk posture from codebase changes, scored with the org methodology (Impact × Likelihood).</p>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h2>Risk Heat Map (findings)</h2>
+      <div class="heat" id="heat"></div>
+      <p class="muted" style="margin-top:10px;font-size:12px">Y = Likelihood (1–5), X = Impact (1–5). Cell = finding count.</p>
+    </div>
+    <div class="card">
+      <h2>New Controls Tracker</h2>
+      <table id="controls"><thead><tr><th>Date</th><th>Control</th><th>Type</th><th>Services</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="flex"><h2 style="margin:0">Findings</h2>
+      <div class="right flex">
+        <button class="ghost" onclick="exportFindings()">Download Excel (CSV)</button>
+        <button class="ghost" onclick="sendSlack()">Send to Slack</button>
+      </div>
+    </div>
+    <table id="findings" style="margin-top:12px">
+      <thead><tr><th>Sev</th><th>Description</th><th>Service</th><th>Pod</th><th>Tier</th><th>Score</th><th>Remediation</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/risk-dashboard/');
+let FINDINGS=[];
+(async ()=>{
+  const [heat, findings, controls] = await Promise.all([
+    SecOps.get('/api/heatmap?source=findings'),
+    SecOps.get('/api/findings'),
+    SecOps.get('/api/controls')
+  ]);
+  FINDINGS = findings;
+  renderHeat(heat);
+  document.querySelector('#findings tbody').innerHTML = findings
+    .sort((a,b)=>(b.impact*b.likelihood)-(a.impact*a.likelihood))
+    .map(f=>`<tr>
+      <td>${SecOps.badge(f.severity)}</td>
+      <td>${SecOps.esc(f.description)}<div class="mono muted">${SecOps.esc(f.source||'')}</div></td>
+      <td>${SecOps.esc(f.affected_service)}</td><td>${SecOps.esc(f.owning_pod)}</td>
+      <td>${SecOps.badge(f.service_tier)}</td>
+      <td><b>${f.impact*f.likelihood}</b> <span class="muted">(${f.impact}×${f.likelihood})</span></td>
+      <td class="muted">${SecOps.esc(f.remediation)}</td></tr>`).join('');
+  document.querySelector('#controls tbody').innerHTML = controls.map(c=>`<tr>
+      <td class="mono">${c.date_applied}</td><td>${SecOps.esc(c.description)}</td>
+      <td>${SecOps.badge(c.control_type.split('_')[0])}</td>
+      <td class="muted">${(c.services_protected||[]).join(', ')}</td></tr>`).join('');
+})().catch(e=>SecOps.toast('Load error: '+e.message));
+
+function renderHeat(grid){
+  let html = `<div class="axis"></div>`+[1,2,3,4,5].map(i=>`<div class="axis">I${i}</div>`).join('');
+  for(let l=5; l>=1; l--){
+    html += `<div class="axis">L${l}</div>`;
+    for(let i=1; i<=5; i++){
+      const n = (grid[l] && grid[l][i]) ? grid[l][i] : 0;
+      html += `<div class="cell" style="background:${SecOps.heatColor(l*i)};opacity:${n?1:.25}">${n||''}</div>`;
+    }
+  }
+  document.getElementById('heat').innerHTML = html;
+}
+function exportFindings(){
+  SecOps.downloadCSV('risk-findings.csv', FINDINGS.map(f=>({
+    id:f.id, severity:f.severity, description:f.description, service:f.affected_service,
+    pod:f.owning_pod, tier:f.service_tier, risk_score:f.impact*f.likelihood, remediation:f.remediation
+  })));
+}
+function sendSlack(){ SecOps.toast('Slack integration is <b>controlled-write</b>. In production this posts via <span class="mono">Invoke-GuardedMcpCall slack post_message</span> (masked &amp; audited).'); }
+</script>
+</body>
+</html>

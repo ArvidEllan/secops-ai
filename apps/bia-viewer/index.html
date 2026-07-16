@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIA Viewer — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>Business Impact Analysis</h1>
+  <p class="sub">Service catalog, dependencies, and RTO/RPO anomaly detection.</p>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>RTO / RPO Anomalies</h2>
+    <table id="anomalies"><thead><tr><th>Severity</th><th>Rule</th><th>Detail</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h2>Service Catalog</h2>
+      <div id="catalog"></div>
+    </div>
+    <div class="card">
+      <h2 id="detailTitle">Service Details</h2>
+      <div id="detail" class="muted">Select a service to see dependencies and recovery objectives.</div>
+    </div>
+  </div>
+</main>
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/bia-viewer/');
+let SERVICES=[], BYID={};
+const CATS={internal_platform:'Internal / AI Platform',payments:'Payments Infrastructure',onboarding:'Onboarding & Identity',blockchain:'Blockchain & Crypto',supporting:'Supporting Platforms',compliance:'Compliance & KYC',financial:'Transactional / Financial Core'};
+
+(async ()=>{
+  const [svc, anomalies] = await Promise.all([SecOps.get('/api/services'), SecOps.get('/api/anomalies')]);
+  SERVICES = svc; svc.forEach(s=>BYID[s.id]=s);
+  document.querySelector('#anomalies tbody').innerHTML = anomalies.length ? anomalies.map(a=>
+    `<tr><td>${SecOps.badge(a.severity)}</td><td class="mono">${a.rule}</td><td>${SecOps.esc(a.message)}</td></tr>`).join('')
+    : '<tr><td colspan=3 class="muted">No anomalies detected.</td></tr>';
+  renderCatalog();
+})().catch(e=>SecOps.toast('Load error: '+e.message));
+
+function renderCatalog(){
+  const cats={};
+  SERVICES.forEach(s=>{ (cats[s.category]=cats[s.category]||[]).push(s); });
+  document.getElementById('catalog').innerHTML = Object.keys(cats).map(c=>`
+    <div class="section-title">${CATS[c]||c}</div>
+    ${cats[c].map(s=>`<div class="node" onclick="showDetail('${s.id}')" style="cursor:pointer;padding:6px 8px;border-radius:7px">
+      <b>${SecOps.esc(s.name)}</b> ${SecOps.badge(s.tier)} <span class="pill">${s.type}</span>
+      <span class="muted">RTO ${s.rto_hours}h · RPO ${s.rpo_hours}h · ${s.owning_pod}</span></div>`).join('')}
+  `).join('');
+}
+
+function showDetail(id){
+  const s=BYID[id];
+  const deps=(s.dependencies||[]).map(d=>`<span class="pill">${d} (RTO ${BYID[d]?BYID[d].rto_hours+'h':'?'})</span>`).join('')||'<span class="muted">none</span>';
+  const down=(s.affected_by||[]).map(d=>`<span class="pill">${d}</span>`).join('')||'<span class="muted">none</span>';
+  const prov=(s.external_providers||[]).map(p=>`<span class="pill">${p}</span>`).join('')||'<span class="muted">none</span>';
+  const prod=(s.products||[]).map(p=>`<span class="pill">${p}</span>`).join('')||'<span class="muted">none</span>';
+  document.getElementById('detailTitle').textContent = s.name;
+  document.getElementById('detail').innerHTML = `
+    <div class="kv">
+      <span class="k">Tier</span><span>${SecOps.badge(s.tier)}</span>
+      <span class="k">Type</span><span>${s.type}</span>
+      <span class="k">Owning pod</span><span>${s.owning_pod}</span>
+      <span class="k">RTO / RPO</span><span>${s.rto_hours}h / ${s.rpo_hours}h</span>
+      <span class="k">Internet-exposed</span><span>${s.internet_exposed?'⚠️ yes':'no'}</span>
+      <span class="k">Repository</span><span class="mono">${SecOps.esc(s.repository)}</span>
+    </div>
+    <div class="section-title">Depends on (upstream)</div><div>${deps}</div>
+    <div class="section-title">Affects (downstream)</div><div>${down}</div>
+    <div class="section-title">External providers</div><div>${prov}</div>
+    <div class="section-title">Products</div><div>${prod}</div>`;
+}
+</script>
+</body>
+</html>

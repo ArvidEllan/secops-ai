@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecOps AI Platform</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>SecOps AI Platform</h1>
+  <p class="sub">Contextual, organization-specific security intelligence. Read-only by default, fully audited.</p>
+
+  <div class="grid cols-4" id="stats"></div>
+
+  <div class="grid cols-3" style="margin-top:18px">
+    <a class="card" href="/risk-dashboard/"><h2>Risk Dashboard</h2><p class="muted">Risk heat map, findings, and the new-controls tracker from codebase changes.</p></a>
+    <a class="card" href="/vuln-triage/"><h2>DD Triage</h2><p class="muted">Datadog vulnerability prioritization with org context, attack scenarios &amp; controls.</p></a>
+    <a class="card" href="/bia-viewer/"><h2>BIA Viewer</h2><p class="muted">Service catalog, dependencies, and RTO/RPO anomaly detection.</p></a>
+    <a class="card" href="/enterprise-arch/"><h2>Enterprise Arch</h2><p class="muted">Product → Service → Provider mapping and service details.</p></a>
+    <a class="card" href="/mcp-monitor/"><h2>MCP Monitor</h2><p class="muted">MCP usage audit, security alerts, and data-masking status.</p></a>
+    <div class="card"><h2>Runtime</h2><p class="muted">PowerShell + .NET only. No Python/Node. All MCP calls pass through <span class="mono">McpGuard</span>.</p></div>
+  </div>
+</main>
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/');
+(async ()=>{
+  const [vulns, svc, alerts, anomalies] = await Promise.all([
+    SecOps.get('/api/vulnerabilities'), SecOps.get('/api/services'),
+    SecOps.get('/api/mcp/alerts'), SecOps.get('/api/anomalies')
+  ]);
+  const crit = vulns.filter(v=>v.risk_band==='Critical').length;
+  const stats = [
+    ['Services cataloged', svc.length],
+    ['Open vulnerabilities', vulns.length],
+    ['Critical risk', crit],
+    ['RTO/RPO anomalies', anomalies.length],
+  ];
+  document.getElementById('stats').innerHTML = stats.map(([l,n])=>
+    `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+})().catch(e=>SecOps.toast('Load error: '+e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Keep the image small and never bake secrets or generated data into it.
+.git
+.gitignore
+.env
+*.log
+logs/mcp-audit/*.jsonl
+logs/mcp-audit/*.log
+reports/weekly/*.md
+reports/weekly/*.html
+reports/weekly/*.json
+**/.DS_Store
+Thumbs.db
+Desktop.ini
