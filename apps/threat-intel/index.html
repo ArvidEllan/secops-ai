@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Threat Intel Weekly — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>Threat Intel Weekly</h1>
+  <p class="sub">CISA KEV additions + NVD publications for the last 7 days, matched against our SaaS application inventory to confirm what is actually affected.</p>
+
+  <div class="grid cols-4" id="stats"></div>
+
+  <div class="filters card" style="margin:16px 0">
+    <label class="f">Status
+      <select id="fStatus"><option value="all">All</option><option value="confirmed" selected>Confirmed</option><option value="possible">Possible</option></select></label>
+    <label class="f">Source
+      <select id="fSource"><option value="">Any</option><option value="cisa_kev">CISA KEV</option><option value="nvd">NVD</option></select></label>
+    <label class="f">Min score
+      <input type="number" id="fMin" min="0" max="25" style="width:80px"></label>
+    <button onclick="renderMatches()">Apply</button>
+    <div class="right flex">
+      <button id="runLiveBtn" onclick="runCheck('auto')">Run live check (CISA+NVD)</button>
+      <button class="ghost" onclick="runCheck('demo')">Run demo check</button>
+      <button class="ghost" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+
+  <div id="notice" class="muted" style="margin-bottom:12px;display:none"></div>
+  <div id="list"></div>
+
+  <div class="card" style="margin-top:18px">
+    <h2>SaaS application inventory (<span id="appCount"></span>)</h2>
+    <table id="appsTable">
+      <thead><tr><th>App</th><th>Deployment</th><th>Criticality</th><th>Owner</th><th>SSO</th><th>MFA</th><th>Data</th><th>Instances</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/threat-intel/');
+let MATCHES=[], APPS=[];
+
+(async ()=>{
+  const [status, matches, apps] = await Promise.all([
+    SecOps.get('/api/cti/status'), SecOps.get('/api/cti/matches?status=all'), SecOps.get('/api/saas/apps')
+  ]);
+  APPS = apps;
+  renderStats(status, matches.stats||{});
+  renderApps();
+  if(!status.checked_ever){
+    document.getElementById('notice').style.display='block';
+    document.getElementById('notice').innerHTML = 'No CTI check has run yet. Use <b>Run demo check</b> for an offline tour or <b>Run live check</b> to fetch CISA KEV + NVD now.';
+  } else if(status.fallback_used){
+    document.getElementById('notice').style.display='block';
+    document.getElementById('notice').innerHTML = '⚠ Last check fell back to the bundled sample snapshot (live feeds unreachable from this network).';
+  }
+  renderMatches(matches);
+})().catch(e=>SecOps.toast('Load error: '+e.message));
+
+function renderStats(status, stats){
+  const cells = status.checked_ever ? [
+    ['Last checked', SecOps.relTime(status.generated_at)],
+    ['Advisories in window', stats.advisories??0],
+    ['Confirmed affected', stats.confirmed??0, (stats.confirmed?'var(--crit)':'var(--ok)')],
+    ['Critical matches', stats.critical??0, (stats.critical?'var(--crit)':'')],
+  ] : [['Last checked','never'],['Advisories in window','—'],['Confirmed affected','—'],['Critical matches','—']];
+  document.getElementById('stats').innerHTML = cells.map(([l,n,c])=>
+    `<div class="stat"><div class="n"${c?` style="color:${c}"`:''}>${n}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function srcBadge(s){ return s==='cisa_kev' ? '<span class="badge b-critical">KEV</span>' : '<span class="badge b-read">NVD</span>'; }
+
+function renderMatches(preloaded){
+  const f = async ()=>{
+    const qs = `status=${encodeURIComponent(fStatus.value)}&source=${encodeURIComponent(fSource.value)}` +
+               (fMin.value ? `&min_score=${fMin.value}` : '');
+    const data = preloaded || await SecOps.get('/api/cti/matches?'+qs);
+    preloaded = null;
+    MATCHES = data.matches||[];
+    document.getElementById('list').innerHTML = MATCHES.length ? MATCHES.map(m=>{
+      const a = m.advisory;
+      const notAffected = (m.reason||'').includes('NOT affected');
+      const apps = (m.affected_apps||[]).map(x=>
+        `<span class="pill">${SecOps.esc(x.product)}${x.version?` ${x.version}`:''} · ${x.env} · ${x.tier}</span>`).join('');
+      return `<div class="vuln">
+        <div class="head">
+          <div><span class="cve mono">${a.cve_id}</span> ${srcBadge(a.source)}
+            ${notAffected ? '<span class="badge b-ok">assessed not affected</span>' : SecOps.badge(m.status)}
+            <span class="pill">confidence: ${m.confidence}</span>
+            ${a.known_exploited?'<span class="badge b-high">actively exploited</span>':''}
+            ${a.ransomware_use==='Known'?'<span class="badge b-critical">ransomware</span>':''}
+            <span class="right">${SecOps.bandBadge(m.band,m.score)}</span>
+          </div>
+        </div>
+        <div class="grid cols-2" style="margin-top:8px">
+          <div>
+            <div>${SecOps.esc(a.title)}</div>
+            <p class="muted" style="font-size:12px;margin:6px 0">${SecOps.esc((a.description||'').slice(0,300))}${(a.description||'').length>300?'…':''}</p>
+            <div class="kv">
+              <span class="k">Vendor / product</span><span class="mono">${SecOps.esc(a.vendor_project)} / ${SecOps.esc(a.product)}</span>
+              <span class="k">CVSS</span><span>${a.cvss||'—'}</span>
+              ${a.due_date?`<span class="k">Remediation due</span><span class="mono">${a.due_date}</span>`:''}
+              ${a.version_hint?`<span class="k">Affected range</span><span class="mono">${SecOps.esc(a.version_hint)}</span>`:''}
+            </div>
+          </div>
+          <div>
+            <div class="section-title">Why it matched</div>
+            <div style="font-size:13px">${SecOps.esc(m.reason||'—')}</div>
+            <div class="section-title">Affected apps (${(m.affected_apps||[]).length})</div>
+            <div>${apps||'<span class="muted">none</span>'}</div>
+            ${a.required_action?`<div class="section-title">Required action</div><div class="muted" style="font-size:12px">${SecOps.esc(a.required_action)}</div>`:''}
+          </div>
+        </div>
+      </div>`;
+    }).join('') : '<div class="card muted">No advisories match this filter.</div>';
+  };
+  window._renderMatchesInner = f; f();
+}
+
+async function runCheck(mode){
+  try{
+    document.getElementById('runLiveBtn').disabled = true;
+    SecOps.toast(mode==='demo' ? 'Running offline demo check…' : 'Fetching live CISA KEV + NVD…');
+    const snap = await SecOps.post('/api/cti/check', {source: mode});
+    SecOps.toast(`Done: ${snap.stats.advisories} advisories · ${snap.stats.confirmed_matches} confirmed` +
+      (snap.fallback_used ? ' (sample fallback used)' : ''));
+    setTimeout(()=>location.reload(), 900);
+  }catch(e){ SecOps.toast('Check failed: '+e.message); }
+  finally{ document.getElementById('runLiveBtn').disabled=false; }
+}
+
+function renderApps(){
+  document.getElementById('appCount').textContent = APPS.length + ' apps';
+  document.querySelector('#appsTable tbody').innerHTML = APPS.map(app=>{
+    const inst = (app.instances||[]).map(i=>
+      `<div class="mono muted">${SecOps.esc(i.env)}: ${SecOps.esc(i.url)}${i.version?` @ ${i.version}`:''}</div>`).join('');
+    return `<tr>
+      <td><b>${SecOps.esc(app.vendor)}</b> ${SecOps.esc(app.product)}</td>
+      <td>${SecOps.badge(app.deployment==='self-hosted'?'write':app.deployment==='saas'?'ok':'b-muted')} <span class="mono">${app.deployment}</span></td>
+      <td>${SecOps.badge(app.criticality)}</td>
+      <td class="muted">${SecOps.esc(app.business_owner)}<div class="mono">${SecOps.esc(app.owning_squad)}</div></td>
+      <td>${app.sso_enforced?'✅':'<span class="badge b-high">no SSO</span>'}</td>
+      <td>${app.mfa_required?'✅':'<span class="badge b-high">no MFA</span>'}</td>
+      <td><span class="pill">${SecOps.esc(app.data_classification)}</span></td>
+      <td>${inst}</td>
+    </tr>`;
+  }).join('');
+}
+
+function exportCSV(){
+  SecOps.downloadCSV('cti-matches.csv', MATCHES.map(m=>({
+    cve:m.advisory.cve_id, source:m.advisory.source, status:m.status, confidence:m.confidence,
+    risk_score:m.score, band:m.band, cvss:m.advisory.cvss, actively_exploited:m.advisory.known_exploited,
+    title:m.advisory.title, vendor:m.advisory.vendor_project, product:m.advisory.product,
+    apps:(m.affected_apps||[]).map(a=>`${a.product}@${a.version||'n/a'}(${a.env})`).join('; ')
+  })));
+}
+</script>
+</body>
+</html>

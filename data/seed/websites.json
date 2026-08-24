@@ -1,0 +1,107 @@
+[
+  {
+    "id": "W-TREASURY", "domain": "treasury.meridianfi.io", "product": "Treasury Console",
+    "service_ids": ["payments-engine", "ledger-core", "identity-gateway"],
+    "internet_exposed": true, "waf": "aws-waf", "auth_type": "oauth2", "admin_panel_exposed": false,
+    "tls": { "expires": "2026-11-18", "issuer": "Let's Encrypt R3", "protocols": ["TLSv1.2", "TLSv1.3"], "min_version": "TLSv1.2", "hsts_max_age": 31536000 },
+    "headers": {
+      "strict_transport_security": "max-age=31536000; includeSubDomains",
+      "content_security_policy": "default-src 'self'; frame-ancestors 'none'",
+      "x_content_type_options": "nosniff",
+      "x_frame_options": "DENY",
+      "referrer_policy": "strict-origin-when-cross-origin",
+      "permissions_policy": "camera=(), microphone=()"
+    },
+    "last_scanned": "2026-08-20", "notes": "Corporate treasury & payouts UI."
+  },
+  {
+    "id": "W-B2B-API", "domain": "api.meridianfi.io", "product": "Merchant API",
+    "service_ids": ["payments-engine", "compliance-hub", "identity-gateway"],
+    "internet_exposed": true, "waf": "aws-waf", "auth_type": "api_key", "admin_panel_exposed": false,
+    "tls": { "expires": "2026-09-14", "issuer": "Amazon RSA 2048 M02", "protocols": ["TLSv1.2", "TLSv1.3"], "min_version": "TLSv1.2", "hsts_max_age": 31536000 },
+    "headers": {
+      "strict_transport_security": "max-age=31536000",
+      "content_security_policy": "default-src 'none'",
+      "x_content_type_options": "nosniff",
+      "x_frame_options": "",
+      "referrer_policy": "",
+      "permissions_policy": ""
+    },
+    "last_scanned": "2026-08-22", "notes": "Partner-facing payments API behind API gateway."
+  },
+  {
+    "id": "W-PAVIAN", "domain": "settlement.meridianfi.io", "product": "Settlement API",
+    "service_ids": ["custody-vault", "chain-indexer", "identity-gateway"],
+    "internet_exposed": true, "waf": "cloudflare", "auth_type": "api_key", "admin_panel_exposed": false,
+    "tls": { "expires": "2026-12-02", "issuer": "Google Trust Services WE1", "protocols": ["TLSv1.2", "TLSv1.3"], "min_version": "TLSv1.2", "hsts_max_age": 15552000 },
+    "headers": {
+      "strict_transport_security": "max-age=15552000",
+      "content_security_policy": "",
+      "x_content_type_options": "nosniff",
+      "x_frame_options": "SAMEORIGIN",
+      "referrer_policy": "strict-origin-when-cross-origin",
+      "permissions_policy": ""
+    },
+    "last_scanned": "2026-08-21", "notes": "Public crypto settlement API."
+  },
+  {
+    "id": "W-ADMIN", "domain": "admin.meridianfi.io", "product": "Ops Console",
+    "service_ids": ["identity-gateway", "kyc-orchestrator", "ledger-core"],
+    "internet_exposed": true, "waf": "aws-waf", "auth_type": "oauth2", "admin_panel_exposed": true,
+    "tls": { "expires": "2026-09-28", "issuer": "Let's Encrypt R3", "protocols": ["TLSv1.2"], "min_version": "TLSv1.2", "hsts_max_age": 0 },
+    "headers": {
+      "strict_transport_security": "",
+      "content_security_policy": "",
+      "x_content_type_options": "nosniff",
+      "x_frame_options": "",
+      "referrer_policy": "",
+      "permissions_policy": ""
+    },
+    "last_scanned": "2026-08-19", "notes": "Internal ops console - login panel reachable from the internet (VPN bypass in rollout)."
+  },
+  {
+    "id": "W-KYC", "domain": "kyc.meridianfi.io", "product": "Ops Console",
+    "service_ids": ["kyc-orchestrator"],
+    "internet_exposed": true, "waf": "none", "auth_type": "oauth2", "admin_panel_exposed": false,
+    "tls": { "expires": "2026-09-08", "issuer": "Let's Encrypt R3", "protocols": ["TLSv1.2", "TLSv1.3"], "min_version": "TLSv1.2", "hsts_max_age": 0 },
+    "headers": {
+      "strict_transport_security": "",
+      "content_security_policy": "default-src 'self'",
+      "x_content_type_options": "nosniff",
+      "x_frame_options": "DENY",
+      "referrer_policy": "",
+      "permissions_policy": ""
+    },
+    "last_scanned": "2026-08-18", "notes": "KYC applicant portal; certificate renewal due."
+  },
+  {
+    "id": "W-LEGACY-BILLING", "domain": "legacy-billing.meridianfi.net", "product": "Treasury Console",
+    "service_ids": ["payments-engine"],
+    "internet_exposed": true, "waf": "none", "auth_type": "basic", "admin_panel_exposed": true,
+    "tls": { "expires": "2026-07-30", "issuer": "Let's Encrypt X1 (expired)", "protocols": ["TLSv1", "TLSv1.1", "TLSv1.2"], "min_version": "TLSv1", "hsts_max_age": 0 },
+    "headers": {
+      "strict_transport_security": "",
+      "content_security_policy": "",
+      "x_content_type_options": "",
+      "x_frame_options": "",
+      "referrer_policy": "",
+      "permissions_policy": ""
+    },
+    "last_scanned": "2026-08-22", "notes": "DECOMMISSION PENDING: legacy billing UI kept alive for one enterprise client; fully deprecated stack."
+  },
+  {
+    "id": "W-STATUS", "domain": "status.meridianfi.io", "product": "Public Status Page",
+    "service_ids": [],
+    "internet_exposed": true, "waf": "cloudflare", "auth_type": "none", "admin_panel_exposed": false,
+    "tls": { "expires": "2027-01-15", "issuer": "Google Trust Services WE1", "protocols": ["TLSv1.2", "TLSv1.3"], "min_version": "TLSv1.3", "hsts_max_age": 31536000 },
+    "headers": {
+      "strict_transport_security": "max-age=31536000",
+      "content_security_policy": "default-src 'self'",
+      "x_content_type_options": "nosniff",
+      "x_frame_options": "DENY",
+      "referrer_policy": "no-referrer",
+      "permissions_policy": "geolocation=()"
+    },
+    "last_scanned": "2026-08-20", "notes": "Hosted status page; intentionally unauthenticated content."
+  }
+]

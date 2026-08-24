@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT Landscape — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>IT Inventory Landscape</h1>
+  <p class="sub">Security-gap posture across AWS, GCP, Azure and on-prem estates. Gap scoring: account criticality (impact) × control status (likelihood) per the org methodology.</p>
+
+  <div class="grid cols-4" id="providerCards" style="margin-bottom:18px"></div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>Control-pillar matrix</h2>
+    <table id="matrix">
+      <thead id="matrixHead"></thead>
+      <tbody id="matrixBody"></tbody>
+    </table>
+    <p class="muted" style="font-size:12px;margin-top:8px">Each cell counts accounts by worst control status in that pillar: <span class="badge b-ok">pass n</span> <span class="badge b-medium">partial n</span> <span class="badge b-critical">fail n</span></p>
+  </div>
+
+  <div class="filters card" style="margin-bottom:14px">
+    <label class="f">Provider
+      <select id="fProv"><option value="">All</option><option>aws</option><option>gcp</option><option>azure</option><option>onprem</option></select></label>
+    <label class="f">Status
+      <select id="fStat"><option value="">All</option><option value="fail">fail</option><option value="partial">partial</option></select></label>
+    <label class="f">Min score
+      <input type="number" id="fScore" min="0" max="25" style="width:80px"></label>
+    <label class="f">Pillar
+      <select id="fPillar"><option value="">All pillars</option></select></label>
+    <button onclick="renderGaps()">Apply</button>
+    <div class="right flex">
+      <button class="ghost" onclick="exportCSV()">Export gaps CSV</button>
+    </div>
+  </div>
+
+  <div class="grid cols-3" id="statsRow" style="margin-bottom:16px"></div>
+
+  <table id="gapsTable">
+    <thead><tr><th>ID</th><th>Account</th><th>Pillar</th><th>Status</th><th>Score</th><th>Standard</th><th>Register ref</th><th>Remediation</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="card" style="margin-top:18px">
+    <h2>Accounts / subscriptions / projects (<span id="acctCount"></span>)</h2>
+    <table id="acctsTable">
+      <thead><tr><th>Provider</th><th>Name</th><th>Env</th><th>Criticality</th><th>Region</th><th>Owner</th><th>Posture</th><th>Key services</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/cloud-landscape/');
+let GAPS=[], ACCOUNTS=[], PILLARS=[];
+
+(async ()=>{
+  const [res, accts] = await Promise.all([SecOps.get('/api/cloud/gaps'), SecOps.get('/api/cloud/accounts')]);
+  GAPS = res.gaps||[]; ACCOUNTS = accts||[]; PILLARS = res.pillars||[];
+  renderProviders(res.providers||[]);
+  renderMatrix(res.matrix||{});
+  renderStats(res);
+  fillPillarFilter();
+  renderGaps();
+  renderAccounts();
+})().catch(e=>SecOps.toast('Load error: '+e.message));
+
+function provBadge(p){
+  return {aws:'b-write', gcp:'b-read', azure:'b-medium', onprem:'b-muted'}[p] || 'b-muted';
+}
+
+function renderProviders(provs){
+  document.getElementById('providerCards').innerHTML = provs.map(p=>{
+    const color = p.posture_pct>=85?'var(--ok)':p.posture_pct>=60?'var(--med)':'var(--crit)';
+    const total = p.pass+p.partial+p.fail;
+    return `<div class="stat">
+      <div style="display:flex;align-items:center;gap:8px">
+        ${SecOps.badge(provBadge(p.provider))}<span style="text-transform:uppercase;font-weight:700">${p.provider}</span>
+        <span class="muted" style="margin-left:auto;font-size:12px">${p.accounts} acct${p.accounts===1?'':'s'}</span>
+      </div>
+      <div class="big-number" style="color:${color};margin:10px 0 4px">${p.posture_pct}<span style="font-size:16px;color:var(--muted)">/100 posture</span></div>
+      <div class="meter" title="posture"><div style="width:${p.posture_pct}%;background:${color}"></div></div>
+      <div class="flex" style="margin-top:8px;font-size:12px">
+        <span class="badge b-ok">pass ${p.pass}</span>
+        <span class="badge b-medium">partial ${p.partial}</span>
+        <span class="badge b-critical">fail ${p.fail}</span>
+        <span class="pill right">gap score ${p.gap_score}</span>
+      </div>
+      <div class="muted" style="font-size:11px;margin-top:6px">${total} controls assessed</div>
+    </div>`;
+  }).join('');
+}
+
+function cellColor(c){
+  if(c.fail>0 && c.fail>=c.partial) return 'var(--crit)';
+  if(c.fail>0 || c.partial>0) return 'var(--med)';
+  return 'var(--ok)';
+}
+
+function renderMatrix(matrix){
+  document.querySelector('#matrixHead').innerHTML = '<tr><th style="text-transform:uppercase">Pillar</th>' +
+    ['aws','gcp','azure','onprem'].map(p=>`<th>${SecOps.badge(provBadge(p))} ${p}</th>`).join('') + '</tr>';
+  document.getElementById('matrixBody').innerHTML = PILLARS.map(pl=>{
+    const row = ['aws','gcp','azure','onprem'].map(p=>{
+      const c = (matrix[pl.key]||{})[p]||{pass:0,partial:0,fail:0};
+      const bg = c.fail+c.partial+c.pass ? '' : 'opacity:.25';
+      return `<td style="background:${cellColor(c)}22;border-left:3px solid ${cellColor(c)};${bg}">
+        <span class="mono muted">${c.pass}/${c.partial}/${c.fail}</span></td>`;
+    }).join('');
+    return `<tr><td><b>${SecOps.esc(pl.label)}</b>
+      <div class="muted mono" style="font-size:10px">${pl.register_ref!=='-'?pl.register_ref+' · ':''}${pl.control_type}</div></td>${row}</tr>`;
+  }).join('');
+}
+
+function renderStats(res){
+  const cells=[
+    ['Accounts assessed', res.accounts],
+    ['Total gaps', res.total_gaps, res.total_gaps?'var(--med)':'var(--ok)'],
+    ['Critical-band gaps', GAPS.filter(g=>g.band==='Critical').length, 'var(--crit)'],
+    ['Worst gap', res.worst_gap ? `${res.worst_gap.score} · ${res.worst_gap.pillar_label}` : '—'],
+  ];
+  document.getElementById('statsRow').innerHTML = cells.map(([l,n,c])=>
+    `<div class="stat"><div class="n"${c?` style="color:${c}"`:''}>${n}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function fillPillarFilter(){
+  fPillar.innerHTML = '<option value="">All pillars</option>' +
+    PILLARS.map(p=>`<option value="${p.key}">${SecOps.esc(p.label)}</option>`).join('');
+}
+
+function renderGaps(){
+  const rows = GAPS.filter(g=>{
+    if(fProv.value && g.provider!==fProv.value) return false;
+    if(fStat.value && g.status!==fStat.value) return false;
+    if(fScore.value!=='' && g.score < +fScore.value) return false;
+    if(fPillar.value && g.pillar!==fPillar.value) return false;
+    return true;
+  });
+  document.querySelector('#gapsTable tbody').innerHTML = rows.length ? rows.map(g=>`<tr>
+    <td class="mono">${g.id}</td>
+    <td><b>${SecOps.badge(provBadge(g.provider))} ${SecOps.esc(g.account_name)}</b>
+        <div class="muted mono" style="font-size:11px">${SecOps.esc(g.env)} · ${g.criticality}</div></td>
+    <td>${SecOps.esc(g.pillar_label)}</td>
+    <td><span class="badge ${g.status==='fail'?'b-critical':'b-medium'}">${g.status}</span></td>
+    <td>${SecOps.bandBadge(g.band,g.score)}<div class="muted mono">${g.impact}×${g.likelihood}</div></td>
+    <td class="muted mono" style="font-size:11px">${SecOps.esc(g.standard)}</td>
+    <td class="mono">${g.register_ref==='-'?'<span class="muted">—</span>':g.register_ref}</td>
+    <td class="muted" style="max-width:340px;font-size:12px">${SecOps.esc(g.remediation)}</td>
+  </tr>`).join('') : '<tr><td colspan="8" class="muted">No gaps match this filter.</td></tr>';
+}
+
+function renderAccounts(){
+  document.getElementById('acctCount').textContent = ACCOUNTS.length;
+  document.querySelector('#acctsTable tbody').innerHTML = ACCOUNTS.map(a=>{
+    let pass=0, partial=0, fail=0;
+    Object.values(a.posture||{}).forEach(v=>{ pass+=v==='pass'; partial+=v==='partial'; fail+=v==='fail'; });
+    const total=pass+partial+fail||1;
+    const pct=Math.round(100-((fail*1+partial*0.5)/total)*100);
+    return `<tr>
+      <td>${SecOps.badge(provBadge(a.provider))} ${a.provider}</td>
+      <td><b>${SecOps.esc(a.name)}</b><div class="mono muted" style="font-size:11px">${a.account_id||a.project_id||a.subscription_id||a.asset_tag||a.id}</div></td>
+      <td><span class="pill">${SecOps.esc(a.env)}</span></td>
+      <td>${SecOps.badge(a.criticality)}</td>
+      <td class="muted">${SecOps.esc(a.region)}</td>
+      <td class="mono muted">${SecOps.esc(a.owner)}</td>
+      <td><div class="meter" title="pass ${pass} · partial ${partial} · fail ${fail}"><div style="width:${pct}%;background:${pct>=85?'var(--ok)':pct>=60?'var(--med)':'var(--crit)'}"></div></div>
+          <span class="muted mono" style="font-size:11px">${pct}% · ${pass}/${partial}/${fail}</span></td>
+      <td>${(a.key_services||[]).slice(0,5).map(s=>`<span class="pill">${SecOps.esc(s)}</span>`).join('')}
+          ${(a.key_services||[]).length>5?`<span class="pill">+${a.key_services.length-5}</span>`:''}</td>
+    </tr>`;
+  }).join('');
+}
+
+function exportCSV(){
+  SecOps.downloadCSV('cloud-security-gaps.csv', GAPS.map(g=>({
+    id:g.id, provider:g.provider, account:g.account_name, env:g.env, criticality:g.criticality,
+    pillar:g.pillar_label, status:g.status, impact:g.impact, likelihood:g.likelihood,
+    risk_score:g.score, band:g.band, standard:g.standard, register_ref:g.register_ref
+  })));
+}
+</script>
+</body>
+</html>

@@ -8,33 +8,46 @@
 <body>
 <main>
   <h1>SecOps AI Platform</h1>
-  <p class="sub">Contextual, organization-specific security intelligence. Read-only by default, fully audited.</p>
+  <p class="sub">Contextual, organization-specific security intelligence with attack-surface management. Read-only by default, fully audited.</p>
 
   <div class="grid cols-4" id="stats"></div>
 
   <div class="grid cols-3" style="margin-top:18px">
+    <a class="card" href="/attack-surface/"><h2>Attack Surface</h2><p class="muted">Exposure scoring for websites, API endpoints &amp; IPs. TLS/headers/port policy, attack telemetry, scan drift.</p></a>
+    <a class="card" href="/threat-intel/"><h2>Threat Intel Weekly</h2><p class="muted">CISA KEV + NVD advisories matched against our SaaS inventory — confirmed affected apps with risk scoring.</p></a>
+    <a class="card" href="/cloud-landscape/"><h2>IT Landscape</h2><p class="muted">Security-gap posture matrix across AWS, GCP, Azure and on-prem accounts.</p></a>
     <a class="card" href="/risk-dashboard/"><h2>Risk Dashboard</h2><p class="muted">Risk heat map, findings, and the new-controls tracker from codebase changes.</p></a>
-    <a class="card" href="/vuln-triage/"><h2>DD Triage</h2><p class="muted">Datadog vulnerability prioritization with org context, attack scenarios &amp; controls.</p></a>
+    <a class="card" href="/vuln-triage/"><h2>DD Triage</h2><p class="muted">Vulnerability prioritization with org context, attack scenarios &amp; controls.</p></a>
+    <a class="card" href="/exec-summary/"><h2>Executive Summary</h2><p class="muted">One-page posture snapshot: KPIs, SLA breaches, top risks. Print-ready for leadership.</p></a>
+    <a class="card" href="/live-ops/"><h2>Live Ops</h2><p class="muted">Real-time MCP audit trail and security alerts streamed over SSE.</p></a>
     <a class="card" href="/bia-viewer/"><h2>BIA Viewer</h2><p class="muted">Service catalog, dependencies, and RTO/RPO anomaly detection.</p></a>
     <a class="card" href="/enterprise-arch/"><h2>Enterprise Arch</h2><p class="muted">Product → Service → Provider mapping and service details.</p></a>
     <a class="card" href="/mcp-monitor/"><h2>MCP Monitor</h2><p class="muted">MCP usage audit, security alerts, and data-masking status.</p></a>
-    <div class="card"><h2>Runtime</h2><p class="muted">PowerShell + .NET only. No Python/Node. All MCP calls pass through <span class="mono">McpGuard</span>.</p></div>
+    <div class="card"><h2>Runtime</h2><p class="muted">Go core API + Node.js flows worker, fully dockerized. All MCP calls pass through the <span class="mono">guard</span> (mask → policy → audit → alert).</p></div>
   </div>
 </main>
 <script src="/shared/app.js"></script>
 <script>
 SecOps.nav('/');
 (async ()=>{
-  const [vulns, svc, alerts, anomalies] = await Promise.all([
+  const [vulns, svc, alerts, anomalies, exposure, sla, ctiStatus, cloud] = await Promise.all([
     SecOps.get('/api/vulnerabilities'), SecOps.get('/api/services'),
-    SecOps.get('/api/mcp/alerts'), SecOps.get('/api/anomalies')
+    SecOps.get('/api/mcp/alerts'), SecOps.get('/api/anomalies'),
+    SecOps.get('/api/asm/exposure'), SecOps.get('/api/sla'),
+    SecOps.get('/api/cti/status'), SecOps.get('/api/cloud/gaps')
   ]);
   const crit = vulns.filter(v=>v.risk_band==='Critical').length;
   const stats = [
     ['Services cataloged', svc.length],
     ['Open vulnerabilities', vulns.length],
     ['Critical risk', crit],
+    ['Exposure index', exposure.exposure_index+'/100'],
+    ['Assets monitored', exposure.total_assets],
+    ['SLA breaches', sla.counts.breached],
+    ['CTI confirmed hits', ctiStatus.checked_ever ? (ctiStatus.stats.confirmed??0) : '—'],
+    ['Cloud security gaps', cloud.total_gaps],
     ['RTO/RPO anomalies', anomalies.length],
+    ['Security alerts', alerts.length],
   ];
   document.getElementById('stats').innerHTML = stats.map(([l,n])=>
     `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');

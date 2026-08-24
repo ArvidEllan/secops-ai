@@ -1,0 +1,12 @@
+{
+  "name": "secops-flows",
+  "version": "2.0.0",
+  "description": "SecOps AI flows worker: scheduled jobs, live SSE activity stream, report generation. Zero external dependencies.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "license": "MIT"
+}

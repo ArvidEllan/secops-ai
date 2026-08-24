@@ -1,0 +1,53 @@
+[
+  { "ip": "203.0.113.10", "name": "alb-treasury-prod", "type": "alb", "service_id": "payments-engine",
+    "geo": "us-east-1", "asn": "AS16509 Amazon", "hosting": "AWS", "internet_exposed": true,
+    "open_ports": [
+      { "port": 443, "proto": "tcp", "purpose": "HTTPS", "binding": "0.0.0.0" },
+      { "port": 80, "proto": "tcp", "purpose": "HTTP redirect", "binding": "0.0.0.0" }
+    ],
+    "last_scanned": "2026-08-22" },
+
+  { "ip": "203.0.113.11", "name": "alb-b2b-prod", "type": "alb", "service_id": "compliance-hub",
+    "geo": "us-east-1", "asn": "AS16509 Amazon", "hosting": "AWS", "internet_exposed": true,
+    "open_ports": [ { "port": 443, "proto": "tcp", "purpose": "HTTPS", "binding": "0.0.0.0" } ],
+    "last_scanned": "2026-08-22" },
+
+  { "ip": "198.51.100.23", "name": "legacy-billing-vm", "type": "ec2", "service_id": "",
+    "geo": "us-east-1", "asn": "AS16509 Amazon", "hosting": "AWS", "internet_exposed": true,
+    "open_ports": [
+      { "port": 22, "proto": "tcp", "purpose": "SSH", "binding": "0.0.0.0", "banner": "SSH-2.0-OpenSSH_7.4" },
+      { "port": 80, "proto": "tcp", "purpose": "HTTP", "binding": "0.0.0.0", "banner": "nginx/1.14.0" },
+      { "port": 443, "proto": "tcp", "purpose": "HTTPS", "binding": "0.0.0.0" }
+    ],
+    "last_scanned": "2026-08-22", "notes": "Unmanaged EC2 hosting legacy billing; SSH wide open with outdated banner." },
+
+  { "ip": "198.51.100.40", "name": "vpn-gateway-edge", "type": "vpn", "service_id": "",
+    "geo": "us-east-1", "asn": "AS16509 Amazon", "hosting": "AWS", "internet_exposed": true,
+    "open_ports": [ { "port": 1194, "proto": "udp", "purpose": "OpenVPN", "binding": "0.0.0.0" } ],
+    "last_scanned": "2026-08-21" },
+
+  { "ip": "203.0.113.50", "name": "metrics-node-fraud", "type": "ec2", "service_id": "fraud-scoring-ml",
+    "geo": "us-east-1", "asn": "AS16509 Amazon", "hosting": "AWS", "internet_exposed": true,
+    "open_ports": [ { "port": 9090, "proto": "tcp", "purpose": "Prometheus UI", "binding": "0.0.0.0", "banner": "Prometheus 2.41.0" } ],
+    "last_scanned": "2026-08-20", "notes": "Metrics dashboard reachable from the internet - service discovery data leak." },
+
+  { "ip": "203.0.113.77", "name": "redis-cache-eip", "type": "eip", "service_id": "",
+    "geo": "us-east-1", "asn": "AS16509 Amazon", "hosting": "AWS", "internet_exposed": true,
+    "open_ports": [ { "port": 6379, "proto": "tcp", "purpose": "Redis", "binding": "0.0.0.0", "banner": "-ERR unknown command" } ],
+    "last_scanned": "2026-08-22", "notes": "CRITICAL: Redis bound to all interfaces on an EIP; exploit attempts observed." },
+
+  { "ip": "192.0.2.88", "name": "ingress-kyc-webhooks", "type": "alb", "service_id": "kyc-orchestrator",
+    "geo": "eu-west-1", "asn": "AS16509 Amazon", "hosting": "AWS", "internet_exposed": true,
+    "open_ports": [ { "port": 443, "proto": "tcp", "purpose": "HTTPS webhooks", "binding": "0.0.0.0" } ],
+    "last_scanned": "2026-08-19" },
+
+  { "ip": "10.0.8.15", "name": "nat-gw-payments-a", "type": "nat", "service_id": "payments-engine",
+    "geo": "us-east-1", "asn": "-", "hosting": "AWS VPC", "internet_exposed": false,
+    "open_ports": [],
+    "last_scanned": "2026-08-01" },
+
+  { "ip": "10.0.9.31", "name": "ledger-primary-db", "type": "ec2", "service_id": "ledger-core",
+    "geo": "us-east-1", "asn": "-", "hosting": "AWS VPC", "internet_exposed": false,
+    "open_ports": [ { "port": 5432, "proto": "tcp", "purpose": "PostgreSQL", "binding": "10.0.0.0/16" } ],
+    "last_scanned": "2026-08-15" }
+]

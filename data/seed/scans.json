@@ -1,0 +1,33 @@
+[
+  {
+    "id": "SCAN-BASELINE-20260701", "timestamp": "2026-07-01T06:00:00Z", "trigger": "scheduled",
+    "type": "surface-scan", "duration_ms": 412, "assets_scanned": 34, "issues_found": 9,
+    "issues": [
+      { "asset": "treasury.meridianfi.io", "asset_type": "website", "code": "partial_header_baseline", "detail": "header score 85/100; missing Permissions-Policy", "weight": 1 },
+      { "asset": "legacy-billing.meridianfi.net", "asset_type": "website", "code": "cert_expired", "detail": "certificate expired (2026-07-30)", "weight": 2 },
+      { "asset": "legacy-billing.meridianfi.net", "asset_type": "website", "code": "tls10_allowed", "detail": "TLSv1.0/1.0-era minimum protocol accepted", "weight": 2 },
+      { "asset": "legacy-billing.meridianfi.net", "asset_type": "website", "code": "no_waf", "detail": "site has no web application firewall in front of it", "weight": 1 },
+      { "asset": "198.51.100.23", "asset_type": "ip", "code": "risky_port_management", "detail": "port 22/tcp (SSH) open to 0.0.0.0", "weight": 2 },
+      { "asset": "198.51.100.23", "asset_type": "ip", "code": "outdated_banner", "detail": "outdated software banner on port 22: 'SSH-2.0-OpenSSH_7.4'", "weight": 1 },
+      { "asset": "203.0.113.77", "asset_type": "ip", "code": "risky_port_data-store", "detail": "port 6379/tcp (Redis) open to 0.0.0.0", "weight": 2 },
+      { "asset": "203.0.113.50", "asset_type": "ip", "code": "risky_port_management", "detail": "port 9090/tcp (Prometheus UI) open to 0.0.0.0", "weight": 2 },
+      { "asset": "GET /v1/reports/:id/download", "asset_type": "endpoint", "code": "unauthenticated_endpoint", "detail": "internet-reachable endpoint with no authentication", "weight": 2 }
+    ]
+  },
+  {
+    "id": "SCAN-20260801", "timestamp": "2026-08-01T06:00:00Z", "trigger": "scheduled",
+    "type": "surface-scan", "duration_ms": 387, "assets_scanned": 34, "issues_found": 10,
+    "issues": [
+      { "asset": "treasury.meridianfi.io", "asset_type": "website", "code": "partial_header_baseline", "detail": "header score 85/100; missing Permissions-Policy", "weight": 1 },
+      { "asset": "api.meridianfi.io", "asset_type": "website", "code": "weak_header_baseline", "detail": "header score 55/100; missing X-Frame-Options, Referrer-Policy, Permissions-Policy", "weight": 2 },
+      { "asset": "legacy-billing.meridianfi.net", "asset_type": "website", "code": "cert_expired", "detail": "certificate expired (2026-07-30)", "weight": 2 },
+      { "asset": "legacy-billing.meridianfi.net", "asset_type": "website", "code": "tls10_allowed", "detail": "TLSv1.0/1.0-era minimum protocol accepted", "weight": 2 },
+      { "asset": "legacy-billing.meridianfi.net", "asset_type": "website", "code": "no_waf", "detail": "site has no web application firewall in front of it", "weight": 1 },
+      { "asset": "admin.meridianfi.io", "asset_type": "website", "code": "weak_header_baseline", "detail": "header score 15/100; missing Strict-Transport-Security, Content-Security-Policy, X-Frame-Options, Referrer-Policy, Permissions-Policy", "weight": 2 },
+      { "asset": "198.51.100.23", "asset_type": "ip", "code": "risky_port_management", "detail": "port 22/tcp (SSH) open to 0.0.0.0", "weight": 2 },
+      { "asset": "203.0.113.77", "asset_type": "ip", "code": "risky_port_data-store", "detail": "port 6379/tcp (Redis) open to 0.0.0.0", "weight": 2 },
+      { "asset": "203.0.113.50", "asset_type": "ip", "code": "risky_port_management", "detail": "port 9090/tcp (Prometheus UI) open to 0.0.0.0", "weight": 2 },
+      { "asset": "GET /v1/reports/:id/download", "asset_type": "endpoint", "code": "unauthenticated_endpoint", "detail": "internet-reachable endpoint with no authentication", "weight": 2 }
+    ]
+  }
+]

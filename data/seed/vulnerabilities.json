@@ -1,13 +1,13 @@
 [
   {
     "id": "VULN-1001", "cve_id": "CVE-2024-3094", "type": "library", "severity": "critical",
-    "cvss_score": 10.0, "epss_score": 0.71, "exploit_available": true, "fix_available": true,
+    "cvss_score": 10.0, "epss_score": 0.71, "exploit_available": true, "known_exploited": true, "fix_available": true,
     "current_version": "xz 5.6.0", "fixed_version": "xz 5.6.2", "upgrade_path": "5.6.0 -> 5.6.2 (no breaking changes)",
-    "registry": "third-party", "image": "docker.io/library/base-builder:5.6.0",
+    "registry": "third-party", "image": "docker.io/library/base-builder:5.6.0", "discovered": "2026-07-06",
     "affected_services": [
-      {"service_id": "auth-service", "service_name": "Auth Service", "owning_pod": "identity-pod", "tier": "critical", "in_production": true}
+      {"service_id": "identity-gateway", "service_name": "Identity Gateway", "owning_pod": "identity-squad", "tier": "critical", "in_production": true}
     ],
-    "attack_scenario": "Backdoored xz liblzma triggers on sshd pre-auth; attacker with the private key achieves unauthenticated RCE on the auth-service host.",
+    "attack_scenario": "Backdoored xz liblzma triggers on sshd pre-auth; attacker with the private key achieves unauthenticated RCE on the identity-gateway host.",
     "mitre": ["T1195.001 Supply Chain: Compromise Software Dependencies", "T1059 Command and Scripting Interpreter"],
     "prerequisites": "Network reachability to SSH; possession of the attacker's embedded key.",
     "existing_controls": [
@@ -23,13 +23,13 @@
   },
   {
     "id": "VULN-1002", "cve_id": "CVE-2021-44228", "type": "library", "severity": "critical",
-    "cvss_score": 10.0, "epss_score": 0.97, "exploit_available": true, "fix_available": true,
+    "cvss_score": 10.0, "epss_score": 0.97, "exploit_available": true, "known_exploited": true, "fix_available": true,
     "current_version": "log4j 2.14.1", "fixed_version": "log4j 2.17.1", "upgrade_path": "2.14.1 -> 2.17.1",
-    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/compliance-service:1.4.0",
+    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/compliance-hub:1.4.0", "discovered": "2026-08-21",
     "affected_services": [
-      {"service_id": "compliance-service", "service_name": "Compliance Service", "owning_pod": "compliance-pod", "tier": "high", "in_production": true}
+      {"service_id": "compliance-hub", "service_name": "Compliance Hub", "owning_pod": "compliance-squad", "tier": "high", "in_production": true}
     ],
-    "attack_scenario": "Attacker submits a crafted string in an AML case note; Log4j JNDI lookup fetches a remote class, yielding RCE inside compliance-service.",
+    "attack_scenario": "Attacker submits a crafted string in an AML case note; Log4j JNDI lookup fetches a remote class, yielding RCE inside compliance-hub.",
     "mitre": ["T1190 Exploit Public-Facing Application", "T1059 Command and Scripting Interpreter"],
     "prerequisites": "Ability to submit user-controlled text that reaches a logged field.",
     "existing_controls": [
@@ -45,13 +45,13 @@
   },
   {
     "id": "VULN-1003", "cve_id": "CVE-2023-44487", "type": "library", "severity": "high",
-    "cvss_score": 7.5, "epss_score": 0.44, "exploit_available": true, "fix_available": true,
+    "cvss_score": 7.5, "epss_score": 0.44, "exploit_available": true, "known_exploited": true, "fix_available": true,
     "current_version": "nginx 1.25.2", "fixed_version": "nginx 1.25.3", "upgrade_path": "1.25.2 -> 1.25.3",
-    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/payment-service:2.9.1",
+    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/payments-engine:2.9.1", "discovered": "2026-08-19",
     "affected_services": [
-      {"service_id": "payment-service", "service_name": "Payment Service", "owning_pod": "payments-pod", "tier": "critical", "in_production": true}
+      {"service_id": "payments-engine", "service_name": "Payments Engine", "owning_pod": "payments-squad", "tier": "critical", "in_production": true}
     ],
-    "attack_scenario": "HTTP/2 Rapid Reset floods payment-service ingress, exhausting worker threads and denying payment processing (Critical-tier outage).",
+    "attack_scenario": "HTTP/2 Rapid Reset floods payments-engine ingress, exhausting worker threads and denying payment processing (Critical-tier outage).",
     "mitre": ["T1499.004 Endpoint DoS: Application or System Exploitation"],
     "prerequisites": "Unauthenticated network access to the HTTP/2 endpoint.",
     "existing_controls": [
@@ -65,11 +65,11 @@
   },
   {
     "id": "VULN-1004", "cve_id": "CVE-2024-21626", "type": "container", "severity": "high",
-    "cvss_score": 8.6, "epss_score": 0.12, "exploit_available": true, "fix_available": true,
+    "cvss_score": 8.6, "epss_score": 0.12, "exploit_available": true, "known_exploited": false, "fix_available": true,
     "current_version": "runc 1.1.7", "fixed_version": "runc 1.1.12", "upgrade_path": "node AMI update",
-    "registry": "third-party", "image": "public.ecr.aws/eks/runc:1.1.7",
+    "registry": "third-party", "image": "public.ecr.aws/eks/runc:1.1.7", "discovered": "2026-07-05",
     "affected_services": [
-      {"service_id": "wallet-service", "service_name": "Wallet Service", "owning_pod": "blockchain-pod", "tier": "high", "in_production": true}
+      {"service_id": "custody-vault", "service_name": "Custody Vault", "owning_pod": "blockchain-squad", "tier": "high", "in_production": true}
     ],
     "attack_scenario": "Malicious image or process abuses a leaked runc fd to escape the container and access the host, reaching Fireblocks signing material.",
     "mitre": ["T1611 Escape to Host"],
@@ -87,11 +87,11 @@
   },
   {
     "id": "VULN-1005", "cve_id": "CVE-2022-1471", "type": "library", "severity": "high",
-    "cvss_score": 8.3, "epss_score": 0.28, "exploit_available": false, "fix_available": true,
+    "cvss_score": 8.3, "epss_score": 0.28, "exploit_available": false, "known_exploited": false, "fix_available": true,
     "current_version": "snakeyaml 1.30", "fixed_version": "snakeyaml 2.0", "upgrade_path": "1.30 -> 2.0 (API change)",
-    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/kyc-service:0.8.2",
+    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/kyc-orchestrator:0.8.2", "discovered": "2026-08-10",
     "affected_services": [
-      {"service_id": "kyc-service", "service_name": "KYC Service", "owning_pod": "compliance-pod", "tier": "high", "in_production": true}
+      {"service_id": "kyc-orchestrator", "service_name": "KYC Orchestrator", "owning_pod": "compliance-squad", "tier": "high", "in_production": true}
     ],
     "attack_scenario": "Unsafe SnakeYAML deserialization of a KYC webhook payload instantiates arbitrary Java types, potentially leading to RCE in the Lambda.",
     "mitre": ["T1190 Exploit Public-Facing Application", "T1059 Command and Scripting Interpreter"],
@@ -101,17 +101,17 @@
     ],
     "recommendations": [
       {"control": "Upgrade SnakeYAML to 2.0 and use SafeConstructor", "type": "likelihood_reduction", "priority": "high"},
-      {"control": "Enable Datadog ASM App protection on kyc-service", "type": "impact_reduction", "priority": "high"}
+      {"control": "Enable Datadog ASM App protection on kyc-orchestrator", "type": "impact_reduction", "priority": "high"}
     ],
     "status": "in_progress"
   },
   {
     "id": "VULN-1006", "cve_id": "CVE-2023-4863", "type": "library", "severity": "medium",
-    "cvss_score": 6.5, "epss_score": 0.08, "exploit_available": true, "fix_available": true,
+    "cvss_score": 6.5, "epss_score": 0.08, "exploit_available": true, "known_exploited": false, "fix_available": true,
     "current_version": "libwebp 1.2.4", "fixed_version": "libwebp 1.3.2", "upgrade_path": "1.2.4 -> 1.3.2",
-    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/reporting-service:3.1.0",
+    "registry": "managed", "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/insights-reporter:3.1.0", "discovered": "2026-07-02",
     "affected_services": [
-      {"service_id": "reporting-service", "service_name": "Reporting Service", "owning_pod": "platform-pod", "tier": "low", "in_production": true}
+      {"service_id": "insights-reporter", "service_name": "Insights Reporter", "owning_pod": "platform-squad", "tier": "low", "in_production": true}
     ],
     "attack_scenario": "Heap overflow when rendering a crafted WebP thumbnail in a report export; limited to a low-tier batch worker.",
     "mitre": ["T1203 Exploitation for Client Execution"],

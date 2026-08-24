@@ -1,0 +1,162 @@
+[
+  {
+    "id": "AWS-PROD-PAY", "provider": "aws", "name": "prod-payments", "env": "production",
+    "criticality": "critical", "region": "us-east-1 (primary), eu-west-1 (replica)",
+    "owner": "payments-squad", "account_id": "123456789012",
+    "key_services": ["EKS", "RDS PostgreSQL", "S3", "Lambda", "ALB", "KMS", "Secrets Manager"],
+    "posture": {
+      "iam_least_privilege": "partial",
+      "mfa_enforced": "pass",
+      "encryption_at_rest": "pass",
+      "centralized_logging": "pass",
+      "backup_restore_tested": "pass",
+      "network_segmentation": "pass",
+      "secrets_management": "pass"
+    },
+    "notes": "Primary card-processing estate; SCPs enforced at org level."
+  },
+  {
+    "id": "AWS-PROD-DATA", "provider": "aws", "name": "prod-data-analytics", "env": "production",
+    "criticality": "high", "region": "us-east-1",
+    "owner": "ai-platform-squad", "account_id": "123456789013",
+    "key_services": ["Redshift", "Glue", "S3 data lake", "Athena"],
+    "posture": {
+      "iam_least_privilege": "fail",
+      "mfa_enforced": "pass",
+      "encryption_at_rest": "pass",
+      "centralized_logging": "partial",
+      "backup_restore_tested": "partial",
+      "network_segmentation": "partial",
+      "secrets_management": "partial"
+    },
+    "notes": "Legacy analytics roles predate least-privilege baseline; Glue jobs use broad IAM."
+  },
+  {
+    "id": "AWS-NONPROD", "provider": "aws", "name": "nonprod-shared", "env": "non-production",
+    "criticality": "low", "region": "us-east-2",
+    "owner": "platform-squad", "account_id": "123456789014",
+    "key_services": ["EKS dev clusters", "EC2 builders", "S3 artifacts"],
+    "posture": {
+      "iam_least_privilege": "partial",
+      "mfa_enforced": "fail",
+      "encryption_at_rest": "partial",
+      "centralized_logging": "fail",
+      "backup_restore_tested": "fail",
+      "network_segmentation": "partial",
+      "secrets_management": "fail"
+    },
+    "notes": "Dev convenience estate: long-lived IAM users, no session logging; accepted risk pending Terraform refactor."
+  },
+  {
+    "id": "GCP-PROD-CHAIN", "provider": "gcp", "name": "prod-blockchain", "env": "production",
+    "criticality": "high", "region": "europe-west4",
+    "owner": "blockchain-squad", "project_id": "mf-prod-blockchain-01",
+    "key_services": ["GCE indexer workers", "BigQuery", "Pub/Sub", "Cloud KMS"],
+    "posture": {
+      "iam_least_privilege": "partial",
+      "mfa_enforced": "pass",
+      "encryption_at_rest": "pass",
+      "centralized_logging": "pass",
+      "backup_restore_tested": "pass",
+      "network_segmentation": "partial",
+      "secrets_management": "pass"
+    },
+    "notes": "Indexer fleet + chain analytics exported to Snowflake."
+  },
+  {
+    "id": "GCP-DEV-SANDBOX", "provider": "gcp", "name": "dev-sandbox", "env": "non-production",
+    "criticality": "low", "region": "europe-west1",
+    "owner": "blockchain-squad", "project_id": "mf-dev-sandbox-02",
+    "key_services": ["Compute Engine", "Cloud Storage"],
+    "posture": {
+      "iam_least_privilege": "fail",
+      "mfa_enforced": "partial",
+      "encryption_at_rest": "pass",
+      "centralized_logging": "fail",
+      "backup_restore_tested": "fail",
+      "network_segmentation": "fail",
+      "secrets_management": "fail"
+    },
+    "notes": "Open project with default service accounts and a public GCS bucket flagged by scanner."
+  },
+  {
+    "id": "AZ-CORP-ID", "provider": "azure", "name": "corp-identity", "env": "production",
+    "criticality": "critical", "region": "West Europe",
+    "owner": "identity-squad", "subscription_id": "aaaa1111-prod",
+    "key_services": ["Entra ID", "Conditional Access", "Azure AD DS"],
+    "posture": {
+      "iam_least_privilege": "partial",
+      "mfa_enforced": "pass",
+      "encryption_at_rest": "pass",
+      "centralized_logging": "pass",
+      "backup_restore_tested": "pass",
+      "network_segmentation": "pass",
+      "secrets_management": "pass"
+    },
+    "notes": "Hardware-key phishing-resistant MFA on privileged roles; break-glass reviewed monthly."
+  },
+  {
+    "id": "AZ-DR-REPLICA", "provider": "azure", "name": "dr-replica", "env": "production",
+    "criticality": "high", "region": "North Europe",
+    "owner": "platform-squad", "subscription_id": "bbbb2222-dr",
+    "key_services": ["Site Recovery", "Blob Storage backups", "Azure SQL replica"],
+    "posture": {
+      "iam_least_privilege": "pass",
+      "mfa_enforced": "partial",
+      "encryption_at_rest": "pass",
+      "centralized_logging": "partial",
+      "backup_restore_tested": "pass",
+      "network_segmentation": "partial",
+      "secrets_management": "pass"
+    },
+    "notes": "Restore drills pass quarterly; logging ships to workspace but retention only 30d."
+  },
+  {
+    "id": "OP-DC-EAST", "provider": "onprem", "name": "dc-east", "env": "production",
+    "criticality": "high", "region": "Equinix NY5",
+    "owner": "platform-squad", "asset_tag": "DC-EAST",
+    "key_services": ["vSphere cluster x3", "legacy-billing VM", "PostgreSQL primary", "F5 load balancers"],
+    "posture": {
+      "iam_least_privilege": "fail",
+      "mfa_enforced": "partial",
+      "encryption_at_rest": "partial",
+      "centralized_logging": "partial",
+      "backup_restore_tested": "pass",
+      "network_segmentation": "partial",
+      "secrets_management": "fail"
+    },
+    "notes": "Static service-account passwords in legacy cron; SSH wide-open VM documented in ASM findings."
+  },
+  {
+    "id": "OP-DC-WEST", "provider": "onprem", "name": "dc-west", "env": "production",
+    "criticality": "medium", "region": "Equinix SV1",
+    "owner": "platform-squad", "asset_tag": "DC-WEST",
+    "key_services": ["vSphere DR cluster", "tape backup gateway"],
+    "posture": {
+      "iam_least_privilege": "partial",
+      "mfa_enforced": "partial",
+      "encryption_at_rest": "partial",
+      "centralized_logging": "partial",
+      "backup_restore_tested": "pass",
+      "network_segmentation": "pass",
+      "secrets_management": "partial"
+    },
+    "notes": "Cold DR site; quarterly restore test evidence current."
+  },
+  {
+    "id": "OP-HQ-LAN", "provider": "onprem", "name": "office-hq-lan", "env": "corporate",
+    "criticality": "medium", "region": "HQ New York",
+    "owner": "it-manager", "asset_tag": "HQ-LAN",
+    "key_services": ["Meraki switching", "Printers/IoT VLAN", "Workstations"],
+    "posture": {
+      "iam_least_privilege": "partial",
+      "mfa_enforced": "pass",
+      "encryption_at_rest": "partial",
+      "centralized_logging": "fail",
+      "backup_restore_tested": "partial",
+      "network_segmentation": "partial",
+      "secrets_management": "partial"
+    },
+    "notes": "Printer/IoT VLAN shares trunk with workstations; no NAC yet."
+  }
+]

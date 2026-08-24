@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Executive Summary — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+<style>
+@media print{ header.topbar,.noprint{display:none} body{background:#fff;color:#111} .card,.stat{border-color:#ccc;background:#fff} }
+.exec-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:900px){.exec-grid{grid-template-columns:1fr}}
+.kv-line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div class="flex" style="align-items:flex-start">
+    <div>
+      <h1>Executive Summary</h1>
+      <p class="sub" id="generated"></p>
+    </div>
+    <div class="right flex noprint">
+      <button class="ghost" onclick="window.print()">Print / PDF</button>
+      <button class="ghost" onclick="location.reload()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="grid cols-4" id="kpis" style="margin-bottom:16px"></div>
+
+  <div class="exec-grid">
+    <div class="card">
+      <h2>Risk posture by band (open vulnerabilities)</h2>
+      <table id="bands"><thead><tr><th>Band</th><th>Vulnerabilities</th><th>Findings</th><th>Response SLA</th></tr></thead><tbody></tbody></table>
+      <div class="section-title">Top risks requiring attention</div>
+      <table id="top"><thead><tr><th>Kind</th><th>ID / Asset</th><th>Score</th><th>Band</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Program health</h2>
+      <div id="health"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Attack surface exposure — top assets</h2>
+    <p class="muted" style="font-size:12px">Exposure index blends every website, endpoint and IP risk score into one number (0 = fully mitigated, 100 = maximum exposure).</p>
+    <table id="asmTop"><thead><tr><th>Asset</th><th>Type</th><th>Score</th><th>Band</th><th>I × L</th><th>Primary issue</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>SLA breaches &amp; imminent deadlines</h2>
+    <table id="slaTable"><thead><tr><th>ID</th><th>Title</th><th>Band</th><th>Score</th><th>Discovered</th><th>Due</th><th>Status</th></tr></thead><tbody></tbody></table>
+  </div>
+</main>
+
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/exec-summary/');
+
+(async ()=>{
+  const [summary, sla] = await Promise.all([SecOps.get('/api/exec-summary'), SecOps.get('/api/sla')]);
+
+  document.getElementById('generated').textContent =
+    `Generated ${new Date(summary.generated_at).toLocaleString()} · methodology: Impact × Likelihood (context/risk-methodology.md)`;
+
+  const kpis=[
+    ['Exposure index', summary.attack_surface.exposure_index+'/100', summary.attack_surface.exposure_index>=60?'var(--crit)':summary.attack_surface.exposure_index>=30?'var(--med)':'var(--ok)'],
+    ['SLA breaches', summary.sla.breached_count, summary.sla.breached_count?'var(--crit)':'var(--ok)'],
+    ['Critical vulns open', summary.vulnerabilities.by_band.Critical, 'var(--crit)'],
+    ['Known-exploited in wild', summary.vulnerabilities.known_exploited, summary.vulnerabilities.known_exploited?'var(--high)':'var(--ok)'],
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(([l,n,c])=>
+    `<div class="stat"><div class="n" style="${c?`color:${c}`:''}">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  const slaFor = band => ({Critical:'48 hours',High:'7 days',Medium:'30 days',Low:'track only'}[band]);
+  const bands=[['Critical','var(--crit)'],['High','var(--high)'],['Medium','var(--med)'],['Low','var(--ok)']];
+  document.querySelector('#bands tbody').innerHTML = bands.map(([b,c])=>`
+    <tr><td>${SecOps.badge(b.toLowerCase())}</td>
+    <td style="color:${c};font-weight:700">${summary.vulnerabilities.by_band[b]||0}</td>
+    <td>${summary.findings.by_band[b]||0}</td><td class="muted">${slaFor(b)}</td></tr>`).join('');
+
+  document.querySelector('#top tbody').innerHTML = (summary.top_risks||[]).map(r=>`
+    <tr><td>${r.kind}</td><td>${SecOps.esc(r.id)}<div class="muted">${SecOps.esc(r.label)}</div></td>
+    <td><b>${r.score}</b></td><td>${SecOps.bandBadge(r.band,r.score)}</td></tr>`).join('');
+
+  document.getElementById('health').innerHTML = [
+    ['Services cataloged', `${summary.services.total} (${summary.services.critical} critical)`],
+    ['Internet-exposed services', summary.services.internet_exposed],
+    ['Open vulnerabilities', `${summary.vulnerabilities.open} open · ${summary.vulnerabilities.in_progress} in progress`],
+    ['Findings tracked', summary.findings.total],
+    ['Controls applied (30d)', summary.controls_applied_last_30d],
+    ['Security alerts (7d)', summary.security_alerts_7d],
+    ['Assets under ASM watch', summary.attack_surface.total_assets],
+    ['SLA due within 24h', sla.counts?.due_soon ?? 0],
+  ].map(([k,v])=>`<div class="kv-line"><span class="muted">${k}</span><b>${v}</b></div>`).join('');
+
+  document.querySelector('#asmTop tbody').innerHTML = (summary.attack_surface.top_risks||[]).map(t=>`
+    <tr><td class="mono">${SecOps.esc(t.asset)}</td><td>${t.asset_type}</td>
+    <td><b>${t.score}</b></td><td>${SecOps.bandBadge(t.band,t.score)}</td>
+    <td class="mono">${t.impact}×${t.likelihood}</td>
+    <td class="muted">${SecOps.esc(t.top_issue)}</td></tr>`).join('');
+
+  const items=(sla.items||[]).filter(i=>i.state==='breached'||i.state==='due_soon');
+  document.querySelector('#slaTable tbody').innerHTML = items.length ? items.map(i=>`
+    <tr><td class="mono">${SecOps.esc(i.id)}</td><td>${SecOps.esc(i.title)}</td>
+    <td>${SecOps.badge(i.band.toLowerCase())}</td><td>${i.score}</td>
+    <td class="mono muted">${i.discovered||'—'}</td><td title="${i.due_at||''}" class="mono">${i.due_at?SecOps.relTime(i.due_at):'—'}</td>
+    <td>${SecOps.badge(i.state)} ${SecOps.esc(i.remediate_in)}</td></tr>`).join('')
+    : '<tr><td colspan="7" class="muted">No breaches — all response clocks on track.</td></tr>';
+})().catch(e=>SecOps.toast('Load error: '+e.message));
+</script>
+</body>
+</html>

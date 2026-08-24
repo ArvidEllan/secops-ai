@@ -2,23 +2,23 @@
   "family": "secops-ai",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
-  "cpu": "256",
-  "memory": "512",
+  "cpu": "512",
+  "memory": "1024",
   "runtimePlatform": { "operatingSystemFamily": "LINUX", "cpuArchitecture": "X86_64" },
   "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/ecsTaskExecutionRole",
   "containerDefinitions": [
     {
-      "name": "secops-ai",
-      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/secops-ai:latest",
+      "name": "api",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/secops-core-api:latest",
       "essential": true,
-      "portMappings": [{ "containerPort": 8787, "protocol": "tcp" }],
+      "portMappings": [{ "containerPort": 8080, "protocol": "tcp" }],
       "environment": [
-        { "name": "SECOPS_HTTP_PORT", "value": "8787" },
-        { "name": "SECOPS_BIND", "value": "+" },
-        { "name": "SECOPS_SEED_DEMO", "value": "false" }
+        { "name": "SECOPS_HTTP_PORT", "value": "8080" },
+        { "name": "SECOPS_BIND", "value": "0.0.0.0" },
+        { "name": "SECOPS_ALLOW_PRIVATE_TARGETS", "value": "false" }
       ],
       "healthCheck": {
-        "command": ["CMD-SHELL", "pwsh -NoProfile -Command \"try { Invoke-WebRequest -UseBasicParsing http://localhost:8787/api/health -TimeoutSec 3 | Out-Null; exit 0 } catch { exit 1 }\""],
+        "command": ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health >/dev/null 2>&1 || exit 1"],
         "interval": 30, "timeout": 5, "retries": 3, "startPeriod": 10
       },
       "logConfiguration": {
@@ -26,7 +26,34 @@
         "options": {
           "awslogs-group": "/ecs/secops-ai",
           "awslogs-region": "<REGION>",
-          "awslogs-stream-prefix": "secops"
+          "awslogs-stream-prefix": "api"
+        }
+      }
+    },
+    {
+      "name": "flows",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/secops-flows:latest",
+      "essential": true,
+      "portMappings": [{ "containerPort": 9090, "protocol": "tcp" }],
+      "environment": [
+        { "name": "FLOWS_PORT", "value": "9090" },
+        { "name": "SECOPS_API_URL", "value": "http://localhost:8080" },
+        { "name": "SCAN_INTERVAL_SEC", "value": "1800" },
+        { "name": "SLA_INTERVAL_SEC", "value": "900" },
+        { "name": "REPORT_INTERVAL_SEC", "value": "604800" },
+        { "name": "PRUNE_INTERVAL_SEC", "value": "86400" },
+        { "name": "AUDIT_RETENTION_DAYS", "value": "90" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://127.0.0.1:9090/healthz >/dev/null 2>&1 || exit 1"],
+        "interval": 30, "timeout": 5, "retries": 3, "startPeriod": 10
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/secops-ai",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "flows"
         }
       }
     }

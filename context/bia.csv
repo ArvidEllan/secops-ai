@@ -1,11 +1,11 @@
 service_id,service_name,category,type,tier,owning_pod,rto_hours,rpo_hours,products,depends_on,external_providers
-payment-service,Payment Service,payments,eks,critical,payments-pod,1,0.25,"Treasury Portal,B2B API","ledger-service,auth-service",
-ledger-service,Ledger Service,financial,eks,critical,payments-pod,1,0.25,"Treasury Portal,Admin Dashboard",auth-service,
-auth-service,Auth Service,onboarding,eks,critical,identity-pod,1,0.5,"Treasury Portal,B2B API,Pavian API,Admin Dashboard",,
-wallet-service,Wallet Service,blockchain,eks,high,blockchain-pod,4,1,Pavian API,"auth-service,blockchain-indexer",Fireblocks
-blockchain-indexer,Blockchain Indexer,blockchain,serverless,high,blockchain-pod,6,2,Pavian API,,
-compliance-service,Compliance Service,compliance,eks,high,compliance-pod,4,1,B2B API,auth-service,Archer
-kyc-service,KYC Service,compliance,serverless,high,compliance-pod,4,1,Admin Dashboard,auth-service,Sardine
-notification-service,Notification Service,supporting,serverless,medium,platform-pod,8,4,,auth-service,
-reporting-service,Reporting Service,supporting,serverless,low,platform-pod,24,24,Admin Dashboard,ledger-service,
-ml-fraud-scorer,ML Fraud Scorer,internal_platform,eks,high,ai-platform-pod,4,2,B2B API,blockchain-indexer,
+payments-engine,Payments Engine,payments,eks,critical,payments-squad,1,0.25,"Treasury Console,Merchant API","ledger-core,identity-gateway",
+ledger-core,Core Ledger,financial,eks,critical,payments-squad,1,0.25,"Treasury Console,Ops Console",identity-gateway,
+identity-gateway,Identity Gateway,onboarding,eks,critical,identity-squad,1,0.5,"Treasury Console,Merchant API,Settlement API,Ops Console",,
+custody-vault,Custody Vault,blockchain,eks,high,blockchain-squad,4,1,Settlement API,"identity-gateway,chain-indexer",Fireblocks
+chain-indexer,Chain Indexer,blockchain,serverless,high,blockchain-squad,6,2,Settlement API,,
+compliance-hub,Compliance Hub,compliance,eks,high,compliance-squad,4,1,Merchant API,identity-gateway,Archer
+kyc-orchestrator,KYC Orchestrator,compliance,serverless,high,compliance-squad,4,1,Ops Console,identity-gateway,Sardine
+comms-dispatcher,Comms Dispatcher,supporting,serverless,medium,platform-squad,8,4,,identity-gateway,
+insights-reporter,Insights Reporter,supporting,serverless,low,platform-squad,24,24,Ops Console,ledger-core,
+fraud-scoring-ml,Fraud Scoring ML,internal_platform,eks,high,ai-platform-squad,4,2,Merchant API,chain-indexer,

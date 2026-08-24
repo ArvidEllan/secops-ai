@@ -1,13 +1,15 @@
-# Keep the image small and never bake secrets or generated data into it.
+# VCS
 .git
 .gitignore
+.claude
+
+# docs & local artifacts
+*.md
+!services/core-api/README.md
 .env
-*.log
-logs/mcp-audit/*.jsonl
-logs/mcp-audit/*.log
-reports/weekly/*.md
-reports/weekly/*.html
-reports/weekly/*.json
-**/.DS_Store
-Thumbs.db
-Desktop.ini
+logs/
+reports/
+node_modules/
+
+# legacy / local dev output
+data/runtime/

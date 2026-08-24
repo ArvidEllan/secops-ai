@@ -1,0 +1,120 @@
+[
+  {
+    "id": "SAAS-001", "vendor": "Atlassian", "product": "Confluence", "deployment": "self-hosted",
+    "criticality": "high", "owning_squad": "platform-squad", "business_owner": "Head of Platform Engineering",
+    "data_classification": "internal", "sso_enforced": true, "mfa_required": true, "internet_exposed": true,
+    "aliases": ["confluence", "wiki"],
+    "instances": [
+      { "env": "prod", "url": "confluence.meridianfi.io", "version": "8.4.0",
+        "cpe": "cpe:2.3:a:atlassian:confluence:8.4.0:*:*:*:*:*:*:*" }
+    ],
+    "notes": "Data Center edition behind WAF; upgrade train tracked quarterly."
+  },
+  {
+    "id": "SAAS-002", "vendor": "Atlassian", "product": "Jira Data Center", "deployment": "self-hosted",
+    "criticality": "high", "owning_squad": "platform-squad", "business_owner": "Head of Platform Engineering",
+    "data_classification": "internal", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["jira"],
+    "instances": [
+      { "env": "prod", "url": "jira.meridianfi.io", "version": "9.4.2",
+        "cpe": "cpe:2.3:a:atlassian:jira_software_data_center:9.4.2:*:*:*:*:*:*:*" }
+    ],
+    "notes": "Internal-only; accessible via VPN."
+  },
+  {
+    "id": "SAAS-003", "vendor": "Salesforce", "product": "Sales Cloud", "deployment": "saas",
+    "criticality": "high", "owning_squad": "payments-squad", "business_owner": "VP Revenue Ops",
+    "data_classification": "confidential", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["salesforce", "sales cloud"],
+    "instances": [ { "env": "prod", "url": "meridianfi.my.salesforce.com", "version": "", "cpe": "" } ],
+    "notes": "Customer pipeline; API integration with payments-engine."
+  },
+  {
+    "id": "SAAS-004", "vendor": "Fireblocks", "product": "Fireblocks Platform", "deployment": "saas",
+    "criticality": "critical", "owning_squad": "blockchain-squad", "business_owner": "Head of Custody",
+    "data_classification": "restricted", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["fireblocks"],
+    "instances": [ { "env": "prod", "url": "console.fireblocks.io", "version": "", "cpe": "" } ],
+    "notes": "MPC custody co-signing; policy engine governs withdrawals."
+  },
+  {
+    "id": "SAAS-005", "vendor": "Chainalysis", "product": "KYT (Know Your Transaction)", "deployment": "saas",
+    "criticality": "high", "owning_squad": "compliance-squad", "business_owner": "Head of Compliance",
+    "data_classification": "confidential", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["chainalysis", "kyt"],
+    "instances": [ { "env": "prod", "url": "kyt.chainalysis.com", "version": "", "cpe": "" } ],
+    "notes": "On-chain screening feeding compliance-hub."
+  },
+  {
+    "id": "SAAS-006", "vendor": "Sardine", "product": "Sardine AI", "deployment": "saas",
+    "criticality": "high", "owning_squad": "compliance-squad", "business_owner": "Head of Compliance",
+    "data_classification": "confidential", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["sardine"],
+    "instances": [ { "env": "prod", "url": "app.sardine.ai", "version": "", "cpe": "" } ],
+    "notes": "Fraud/device intelligence for KYC orchestrator."
+  },
+  {
+    "id": "SAAS-007", "vendor": "Okta", "product": "Okta Identity Cloud", "deployment": "saas",
+    "criticality": "critical", "owning_squad": "identity-squad", "business_owner": "CISO",
+    "data_classification": "restricted", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["okta"],
+    "instances": [ { "env": "prod", "url": "meridianfi.okta.com", "version": "", "cpe": "" } ],
+    "notes": "Workforce IdP federating all SaaS; hardware-key MFA enforced."
+  },
+  {
+    "id": "SAAS-008", "vendor": "GitHub", "product": "GitHub Enterprise Cloud", "deployment": "saas",
+    "criticality": "critical", "owning_squad": "platform-squad", "business_owner": "VP Engineering",
+    "data_classification": "confidential", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["github"],
+    "instances": [ { "env": "prod", "url": "github.com/meridianfi", "version": "", "cpe": "" } ],
+    "notes": "Source control + Actions CI; org-wide secret scanning enabled."
+  },
+  {
+    "id": "SAAS-009", "vendor": "Datadog", "product": "Datadog Observability", "deployment": "saas",
+    "criticality": "high", "owning_squad": "platform-squad", "business_owner": "Head of SRE",
+    "data_classification": "internal", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["datadog"],
+    "instances": [ { "env": "prod", "url": "app.datadoghq.com", "version": "", "cpe": "" } ],
+    "notes": "Metrics/logs/traces + ASM; read-only API used by this platform."
+  },
+  {
+    "id": "SAAS-010", "vendor": "Snowflake", "product": "Snowflake Data Cloud", "deployment": "saas",
+    "criticality": "high", "owning_squad": "ai-platform-squad", "business_owner": "Head of Data",
+    "data_classification": "confidential", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["snowflake"],
+    "instances": [ { "env": "prod", "url": "meridianfi.snowflakecomputing.com", "version": "", "cpe": "" } ],
+    "notes": "Analytics warehouse; network rules restrict to corporate egress IPs."
+  },
+  {
+    "id": "SAAS-011", "vendor": "Google", "product": "Google Workspace", "deployment": "saas",
+    "criticality": "high", "owning_squad": "platform-squad", "business_owner": "COO",
+    "data_classification": "internal", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["google workspace", "gmail", "gsuite"],
+    "instances": [ { "env": "prod", "url": "workspace.google.com", "version": "", "cpe": "" } ],
+    "notes": "Mail/drive; DLP add-on active."
+  },
+  {
+    "id": "SAAS-012", "vendor": "Microsoft", "product": "Microsoft 365", "deployment": "saas",
+    "criticality": "medium", "owning_squad": "platform-squad", "business_owner": "IT Manager",
+    "data_classification": "internal", "sso_enforced": false, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["microsoft 365", "office 365", "exchange online", "azure ad"],
+    "instances": [ { "env": "prod", "url": "portal.office.com", "version": "", "cpe": "" } ],
+    "notes": "Legacy tenant pending migration into Okta federation (SSO gap)."
+  },
+  {
+    "id": "SAAS-013", "vendor": "Slack", "product": "Slack", "deployment": "saas",
+    "criticality": "medium", "owning_squad": "platform-squad", "business_owner": "COO",
+    "data_classification": "internal", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["slack"],
+    "instances": [ { "env": "prod", "url": "meridianfi.slack.com", "version": "", "cpe": "" } ],
+    "notes": "Alerting channel target of the guard's controlled post_message."
+  },
+  {
+    "id": "SAAS-014", "vendor": "PagerDuty", "product": "PagerDuty", "deployment": "saas",
+    "criticality": "medium", "owning_squad": "platform-squad", "business_owner": "Head of SRE",
+    "data_classification": "internal", "sso_enforced": true, "mfa_required": true, "internet_exposed": false,
+    "aliases": ["pagerduty"],
+    "instances": [ { "env": "prod", "url": "app.pagerduty.com", "version": "", "cpe": "" } ],
+    "notes": "Incident paging."
+  }
+]

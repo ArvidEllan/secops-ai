@@ -1,0 +1,73 @@
+[
+  { "id": "EP-001", "service_id": "payments-engine", "method": "POST", "path": "/v1/payments",
+    "internet_exposed": true, "auth": "oauth2", "handles_pii": false, "rate_limited": true,
+    "input_validation": "strong", "notes": "Core payment initiation; idempotency keys enforced.", "last_scanned": "2026-08-20" },
+
+  { "id": "EP-002", "service_id": "payments-engine", "method": "GET", "path": "/v1/transactions/:id",
+    "internet_exposed": true, "auth": "api_key", "handles_pii": true, "rate_limited": false,
+    "input_validation": "basic", "notes": "Sequential transaction IDs - IDOR pattern if authz scope is per-key only. Verify object-level authorization.", "last_scanned": "2026-08-20" },
+
+  { "id": "EP-003", "service_id": "payments-engine", "method": "POST", "path": "/v1/refunds",
+    "internet_exposed": true, "auth": "oauth2", "handles_pii": false, "rate_limited": true,
+    "input_validation": "strong", "notes": "Requires treasury approver scope.", "last_scanned": "2026-08-20" },
+
+  { "id": "EP-004", "service_id": "identity-gateway", "method": "POST", "path": "/oauth/token",
+    "internet_exposed": true, "auth": "none", "handles_pii": false, "rate_limited": true,
+    "input_validation": "strong", "notes": "Token endpoint is unauthenticated by design; credential stuffing target - confirm rate limits + lockout.", "last_scanned": "2026-08-21" },
+
+  { "id": "EP-005", "service_id": "identity-gateway", "method": "GET", "path": "/.well-known/openid-configuration",
+    "internet_exposed": true, "auth": "none", "handles_pii": false, "rate_limited": true,
+    "input_validation": "strong", "notes": "OIDC discovery document; public by spec.", "last_scanned": "2026-08-21" },
+
+  { "id": "EP-006", "service_id": "identity-gateway", "method": "POST", "path": "/admin/users",
+    "internet_exposed": true, "auth": "oauth2", "handles_pii": true, "rate_limited": true,
+    "input_validation": "strong", "notes": "User creation; requires identity-squad admin role + hardware key step-up.", "last_scanned": "2026-08-21" },
+
+  { "id": "EP-007", "service_id": "ledger-core", "method": "GET", "path": "/internal/ledger/export",
+    "internet_exposed": false, "auth": "mtls", "handles_pii": false, "rate_limited": false,
+    "input_validation": "strong", "notes": "Mesh-internal only; mTLS via service account identity.", "last_scanned": "2026-08-10" },
+
+  { "id": "EP-008", "service_id": "custody-vault", "method": "POST", "path": "/v1/wallets/transfer",
+    "internet_exposed": true, "auth": "oauth2", "handles_pii": false, "rate_limited": true,
+    "input_validation": "strong", "notes": "Crypto withdrawal initiation; Fireblocks policy engine co-signs.", "last_scanned": "2026-08-19" },
+
+  { "id": "EP-009", "service_id": "custody-vault", "method": "POST", "path": "/v1/webhooks/fireblocks",
+    "internet_exposed": true, "auth": "none", "handles_pii": false, "rate_limited": false,
+    "input_validation": "basic", "notes": "Webhook verified by HMAC signature only - replay window 5m; enforce timestamp check.", "last_scanned": "2026-08-19" },
+
+  { "id": "EP-010", "service_id": "compliance-hub", "method": "POST", "path": "/v1/cases/:id/notes",
+    "internet_exposed": true, "auth": "oauth2", "handles_pii": true, "rate_limited": false,
+    "input_validation": "basic", "notes": "Free-text AML case notes reach logged fields (Log4j scenario VULN-1002).", "last_scanned": "2026-08-18" },
+
+  { "id": "EP-011", "service_id": "compliance-hub", "method": "GET", "path": "/v1/cases/:id",
+    "internet_exposed": true, "auth": "api_key", "handles_pii": true, "rate_limited": true,
+    "input_validation": "strong", "notes": "Case detail for partner dashboards.", "last_scanned": "2026-08-18" },
+
+  { "id": "EP-012", "service_id": "kyc-orchestrator", "method": "POST", "path": "/webhooks/sardine",
+    "internet_exposed": true, "auth": "none", "handles_pii": true, "rate_limited": false,
+    "input_validation": "none", "notes": "Sardine webhook - YAML payload path (SnakeYAML VULN-1005). Signature verification present but parser unhardened.", "last_scanned": "2026-08-17" },
+
+  { "id": "EP-013", "service_id": "kyc-orchestrator", "method": "GET", "path": "/v1/kyc/status/:applicant_id",
+    "internet_exposed": true, "auth": "api_key", "handles_pii": true, "rate_limited": true,
+    "input_validation": "basic", "notes": "Returns applicant PII; verbose stack traces observed on 500 (F-2006).", "last_scanned": "2026-08-17" },
+
+  { "id": "EP-014", "service_id": "comms-dispatcher", "method": "POST", "path": "/v1/send",
+    "internet_exposed": false, "auth": "api_key", "handles_pii": true, "rate_limited": false,
+    "input_validation": "basic", "notes": "Fan-out sender; no rate limit enables mail-bombing via compromised peer.", "last_scanned": "2026-08-05" },
+
+  { "id": "EP-015", "service_id": "insights-reporter", "method": "GET", "path": "/v1/reports/:id/download",
+    "internet_exposed": true, "auth": "none", "handles_pii": true, "rate_limited": false,
+    "input_validation": "none", "notes": "Matches F-2003: public read on ledger exports pending S3 fix. URGENT.", "last_scanned": "2026-08-22" },
+
+  { "id": "EP-016", "service_id": "chain-indexer", "method": "GET", "path": "/v1/chain/events",
+    "internet_exposed": true, "auth": "api_key", "handles_pii": false, "rate_limited": true,
+    "input_validation": "strong", "notes": "Public chain data feed.", "last_scanned": "2026-08-15" },
+
+  { "id": "EP-017", "service_id": "fraud-scoring-ml", "method": "POST", "path": "/v1/score",
+    "internet_exposed": false, "auth": "oauth2", "handles_pii": false, "rate_limited": false,
+    "input_validation": "basic", "notes": "Model inference; adversarial input tolerance band monitored (R-010).", "last_scanned": "2026-08-12" },
+
+  { "id": "EP-018", "service_id": "fraud-scoring-ml", "method": "GET", "path": "/metrics",
+    "internet_exposed": false, "auth": "none", "handles_pii": false, "rate_limited": false,
+    "input_validation": "strong", "notes": "Prometheus scrape endpoint; must stay mesh-internal only.", "last_scanned": "2026-08-12" }
+]

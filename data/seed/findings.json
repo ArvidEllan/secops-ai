@@ -1,42 +1,42 @@
 [
   {
     "id": "F-2001", "severity": "critical", "description": "AWS access key committed in terraform/prod/main.tf",
-    "affected_service": "payment-service", "owning_pod": "payments-pod", "service_tier": "critical",
+    "affected_service": "payments-engine", "owning_pod": "payments-squad", "service_tier": "critical",
     "type": "secret", "impact": 5, "likelihood": 4,
     "remediation": "Rotate the key immediately, purge from git history, move to AWS Secrets Manager.",
     "discovered": "2026-07-06", "source": "terraform/prod/main.tf:42"
   },
   {
     "id": "F-2002", "severity": "high", "description": "Kubernetes Deployment runs as root with privileged: true",
-    "affected_service": "wallet-service", "owning_pod": "blockchain-pod", "service_tier": "high",
+    "affected_service": "custody-vault", "owning_pod": "blockchain-squad", "service_tier": "high",
     "type": "config", "impact": 4, "likelihood": 3,
     "remediation": "Set runAsNonRoot, drop privileged, add readOnlyRootFilesystem.",
-    "discovered": "2026-07-05", "source": "k8s/wallet-service/deployment.yaml"
+    "discovered": "2026-07-05", "source": "k8s/custody-vault/deployment.yaml"
   },
   {
     "id": "F-2003", "severity": "high", "description": "S3 bucket policy allows public read on ledger exports",
-    "affected_service": "reporting-service", "owning_pod": "platform-pod", "service_tier": "low",
+    "affected_service": "insights-reporter", "owning_pod": "platform-squad", "service_tier": "low",
     "type": "config", "impact": 4, "likelihood": 3,
     "remediation": "Remove public ACL, enable Block Public Access, scope to VPC endpoint.",
     "discovered": "2026-07-04", "source": "terraform/modules/s3/reporting.tf"
   },
   {
     "id": "F-2004", "severity": "medium", "description": "IAM policy grants s3:* on * to the indexer role",
-    "affected_service": "blockchain-indexer", "owning_pod": "blockchain-pod", "service_tier": "high",
+    "affected_service": "chain-indexer", "owning_pod": "blockchain-squad", "service_tier": "high",
     "type": "config", "impact": 3, "likelihood": 3,
     "remediation": "Scope to specific bucket ARNs and required actions only.",
     "discovered": "2026-07-03", "source": "serverless.yml:iamRoleStatements"
   },
   {
     "id": "F-2005", "severity": "medium", "description": "Dockerfile pulls base image by mutable :latest tag",
-    "affected_service": "notification-service", "owning_pod": "platform-pod", "service_tier": "medium",
+    "affected_service": "comms-dispatcher", "owning_pod": "platform-squad", "service_tier": "medium",
     "type": "config", "impact": 3, "likelihood": 2,
     "remediation": "Pin to an immutable digest; enable image signing verification.",
     "discovered": "2026-07-02", "source": "Dockerfile:1"
   },
   {
     "id": "F-2006", "severity": "low", "description": "Verbose stack traces returned to clients on 500 errors",
-    "affected_service": "kyc-service", "owning_pod": "compliance-pod", "service_tier": "high",
+    "affected_service": "kyc-orchestrator", "owning_pod": "compliance-squad", "service_tier": "high",
     "type": "config", "impact": 2, "likelihood": 2,
     "remediation": "Disable debug error handler in production; return generic error IDs.",
     "discovered": "2026-07-01", "source": "handler.py:error_middleware"

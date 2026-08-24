@@ -1,25 +1,59 @@
-# SecOps AI Platform — single-command deploy for any machine with Docker.
+# SecOps AI Platform — single-command deploy.
+#
 #   docker compose up -d --build
 #   open http://localhost:8787/
+#
+# Services:
+#   api    Go core API: dashboards + JSON API + guard control plane (:8080)
+#   flows  Node worker: scheduled jobs (scan/sla/report/prune) + SSE stream (:9090)
+
 services:
-  secops-ai:
-    build: .
-    image: secops-ai:latest
-    container_name: secops-ai
+  api:
+    build:
+      context: .
+      dockerfile: services/core-api/Dockerfile
+    image: secops-core-api:latest
+    container_name: secops-api
     # Bind to 127.0.0.1 on the host so the tool is NOT exposed to the network by default.
-    # Change to "8787:8787" only behind a VPN / authenticating reverse proxy.
+    # Change to "8787:8080" only behind a VPN / authenticating reverse proxy.
     ports:
-      - "127.0.0.1:8787:8787"
+      - "127.0.0.1:8787:8080"
     environment:
-      SECOPS_HTTP_PORT: "8787"
-      SECOPS_BIND: "+"
-      SECOPS_SEED_DEMO: "true"   # set "false" in production (no synthetic audit data)
+      SECOPS_HTTP_PORT: "8080"
+      SECOPS_BIND: "0.0.0.0"
+      SECOPS_ALLOW_PRIVATE_TARGETS: "false"   # set true ONLY for lab use (http-check against private IPs)
+      SECOPS_NVD_API_KEY: "${SECOPS_NVD_API_KEY:-}"  # optional; raises NVD rate limits
     volumes:
-      # Persist the audit trail and reports across restarts (audit retention matters here).
-      - secops-audit:/app/logs
-      - secops-reports:/app/reports
+      - ./data/seed:/app/data/seed:ro          # ground truth stays on the host
+      - ./data/runtime:/app/data/runtime       # scan journal shared with flows
+      - secops-audit:/app/logs                 # audit trail persists across restarts
+    restart: unless-stopped
+
+  flows:
+    build:
+      context: services/flows
+      dockerfile: Dockerfile
+    image: secops-flows:latest
+    container_name: secops-flows
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9090:9090"
+    environment:
+      FLOWS_PORT: "9090"
+      SECOPS_API_URL: "http://api:8080"
+      SCAN_INTERVAL_SEC: "1800"                # attack-surface scan every 30 min
+      SLA_INTERVAL_SEC: "900"                  # SLA watch every 15 min
+      CTI_INTERVAL_SEC: "604800"               # threat-intel check weekly
+      REPORT_INTERVAL_SEC: "604800"            # weekly report
+      PRUNE_INTERVAL_SEC: "86400"              # daily retention prune
+      AUDIT_RETENTION_DAYS: "90"
+    volumes:
+      - ./data/runtime:/app/data/runtime       # job state + scan journal (shared)
+      - ./reports:/app/reports                 # generated weekly reports land here
+      - secops-audit:/app/logs                 # reads/tails audit; prunes old files
     restart: unless-stopped
 
 volumes:
   secops-audit:
-  secops-reports:

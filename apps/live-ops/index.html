@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Ops — SecOps AI</title>
+<link rel="stylesheet" href="/shared/app.css">
+</head>
+<body>
+<main>
+  <h1>Live Operations</h1>
+  <p class="sub">Real-time MCP audit trail, security alerts and flow-job activity, streamed from the flows worker.</p>
+
+  <div class="grid cols-3" id="stats" style="margin-bottom:16px"></div>
+
+  <div class="filters card" style="margin-bottom:14px">
+    <label class="f">Stream
+      <select id="fKind"><option value="all">All events</option><option value="audit">Audit only</option><option value="alert">Alerts only</option><option value="job">Jobs only</option></select></label>
+    <label class="f">Contains
+      <input type="text" id="fText" placeholder="e.g. slack, policy_violation…" style="width:220px"></label>
+    <label class="f" style="justify-content:flex-end">
+      <button id="pauseBtn" onclick="togglePause()">Pause</button>
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="paused-overlay" id="pausedBar">PAUSED — events are being dropped from view</div>
+    <div class="feed" id="feed"></div>
+  </div>
+</main>
+
+<script src="/shared/app.js"></script>
+<script>
+SecOps.nav('/live-ops/');
+let PAUSED=false, COUNT={audit:0, alert:0, job:0};
+const feed=document.getElementById('feed');
+
+renderStats();
+function renderStats(){
+  const cells=[['Audit events',COUNT.audit],['Security alerts',COUNT.alert],['Job events',COUNT.job]];
+  document.getElementById('stats').innerHTML = cells.map(([l,n])=>
+    `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function addRow(kind, data){
+  if(PAUSED) return;
+  if(fKind.value!=='all' && fKind.value!==kind) return;
+  const hay = JSON.stringify(data).toLowerCase();
+  if(fText.value && !hay.includes(fText.value.toLowerCase())) return;
+  const t = new Date().toISOString().slice(11,19);
+  let detail='';
+  if(kind==='alert'){
+    detail=`<span class="badge ${data.severity==='critical'?'b-critical':data.severity==='high'?'b-high':'b-medium'}">${data.type}</span> <b>${SecOps.esc(data.server)}</b> ${SecOps.esc(data.tool)} — ${SecOps.esc(data.message)}`;
+  } else if(kind==='job'){
+    detail=`<span class="badge b-read">job</span> ${SecOps.esc(data.name||'')} — ${SecOps.esc(JSON.stringify(data))}`;
+  } else {
+    const okBadge = data.success?'<span class="badge b-ok">ok</span>':'<span class="badge b-critical">blocked</span>';
+    detail=`${okBadge} <b>${SecOps.esc(data.server)}</b>.<b>${SecOps.esc(data.tool)}</b> <span class="pill">${data.operation_type}</span> ${SecOps.esc(data.request_summary)}${data.masked_fields?.length?` <span class="pill">masked: ${data.masked_fields.join(', ')}</span>`:''}`;
+  }
+  feed.insertAdjacentHTML('afterbegin', `<div class="row"><span class="t">${t}</span><span>${detail}</span></div>`);
+  while(feed.children.length>300) feed.lastChild.remove();
+}
+
+document.getElementById('fKind').onchange = ()=>{ feed.innerHTML=''; };
+document.getElementById('fText').oninput  = ()=>{ feed.innerHTML=''; };
+
+function togglePause(){
+  PAUSED=!PAUSED;
+  document.getElementById('pausedBar').style.display = PAUSED?'block':'none';
+  document.getElementById('pauseBtn').textContent = PAUSED?'Resume':'Pause';
+}
+
+// backfill the last audit records + alerts so the view isn't empty on load
+(async ()=>{
+  try{
+    const [audits, alerts] = await Promise.all([SecOps.get('/api/mcp/audit?limit=30'), SecOps.get('/api/mcp/alerts')]);
+    [...alerts.slice(0,15).map(a=>['alert',a]), ...audits.reverse().map(a=>['audit',a])]
+      .reverse().forEach(([k,d])=>addRow(k,d));
+    renderStats();
+  }catch(e){ /* API may be starting */ }
+})();
+
+SecOps.stream('http://'+location.hostname+':9090/events', {
+  audit:(d)=>{ addRow('audit',d); COUNT.audit++; renderStats(); },
+  alert:(d)=>{ addRow('alert',d); COUNT.alert++; renderStats();
+               if(d.severity==='critical') SecOps.toast(`<b>CRITICAL ALERT</b><br>${SecOps.esc(d.message)}`); },
+  job:(d)=>{ addRow('job',d); COUNT.job++; renderStats(); },
+});
+</script>
+</body>
+</html>

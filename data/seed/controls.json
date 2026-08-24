@@ -1,18 +1,18 @@
 [
   {
-    "id": "C-3001", "date_applied": "2026-07-05", "description": "Enabled AWS WAF managed rule set on payment-service ingress",
-    "services_protected": ["payment-service"], "control_type": "likelihood_reduction", "risk_reduction": "High -> Medium (16 -> 9)"
+    "id": "C-3001", "date_applied": "2026-07-05", "description": "Enabled AWS WAF managed rule set on payments-engine ingress",
+    "services_protected": ["payments-engine"], "control_type": "likelihood_reduction", "risk_reduction": "High -> Medium (16 -> 9)"
   },
   {
     "id": "C-3002", "date_applied": "2026-07-03", "description": "Deployed default-deny NetworkPolicy across payments namespace",
-    "services_protected": ["payment-service", "ledger-service"], "control_type": "impact_reduction", "risk_reduction": "Reduces lateral movement blast radius"
+    "services_protected": ["payments-engine", "ledger-core"], "control_type": "impact_reduction", "risk_reduction": "Reduces lateral movement blast radius"
   },
   {
     "id": "C-3003", "date_applied": "2026-06-28", "description": "Rolled out gitleaks pre-commit + CI secret scanning org-wide",
     "services_protected": ["all"], "control_type": "likelihood_reduction", "risk_reduction": "Prevents new secret commits"
   },
   {
-    "id": "C-3004", "date_applied": "2026-06-20", "description": "Enabled Datadog ASM App protection on notification-service",
-    "services_protected": ["notification-service"], "control_type": "impact_reduction", "risk_reduction": "Adds L7 attack detection"
+    "id": "C-3004", "date_applied": "2026-06-20", "description": "Enabled Datadog ASM App protection on comms-dispatcher",
+    "services_protected": ["comms-dispatcher"], "control_type": "impact_reduction", "risk_reduction": "Adds L7 attack detection"
   }
 ]
